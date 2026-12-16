@@ -1,0 +1,32 @@
+# {{meta.title}}
+
+*Generated: {{meta.date}} | Status: {{meta.status}} | Version: {{meta.version}}*
+
+{{#if meta.author}}*Author: {{meta.author}}*{{/if}}
+
+{{#if meta.description}}
+> {{meta.description}}
+{{/if}}
+
+---
+
+{{#each sections}}
+## {{this.title}}
+
+{{#if this.description}}
+{{this.description}}
+
+{{/if}}
+{{#with (lookup .. this.resultKey)}}
+{{#if this}}
+| Element | Type | Description |
+|---------|------|-------------|
+{{#each this}}
+| {{this.label}} | {{short-type this.type}} | {{this.description}} |
+{{/each}}
+{{else}}
+*No elements found for this section.*
+{{/if}}
+{{/with}}
+
+{{/each}}

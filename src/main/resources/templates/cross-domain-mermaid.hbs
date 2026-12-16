@@ -1,0 +1,7 @@
+graph TD
+    %% Cross-Domain Overview — {{meta.title}}
+    %% Generated: {{meta.date}}
+
+{{#each crossDomainOverview}}
+    {{mermaid-id this.sourceLabel}}["{{this.sourceLabel}}"] -->|{{this.relType}}| {{mermaid-id this.targetLabel}}["{{this.targetLabel}}"]
+{{/each}}

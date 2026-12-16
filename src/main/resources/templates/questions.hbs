@@ -1,0 +1,104 @@
+{{!-- The bundled Markdown layout for a deliverable whose sections ask questions. --}}
+# {{{meta.title}}}
+
+*{{{meta.date}}} · {{{meta.status}}} · v{{{meta.version}}}{{#if meta.author}} · {{{meta.author}}}{{/if}}*
+{{#if meta.description}}
+
+{{{md-text meta.description}}}
+{{/if}}
+{{#if meta.parameters}}
+
+{{#each meta.parameters}}
+- **{{{name}}}:** {{{label}}} (`{{{curie}}}`)
+{{/each}}
+{{/if}}
+{{#each sections}}
+
+## {{{title}}}
+{{#if description}}
+
+{{{md-text description}}}
+{{/if}}
+{{#if viewpoint}}
+
+*Viewpoint:* {{{viewpoint.label}}}{{#if concerns}} · *Concerns:* {{{concernText}}}{{/if}}
+{{else}}
+{{#if concerns}}
+
+*Concerns:* {{{concernText}}}
+{{/if}}
+{{/if}}
+{{#if viewpoint}}
+
+**Views**
+
+{{#if views}}
+{{#each views}}
+- {{{label}}} — {{plural elementCount "element"}}{{#if elementCount}}: {{{elementText}}}{{/if}}{{#if relationshipCount}}; {{plural relationshipCount "relationship"}}{{/if}}
+{{#if image}}
+
+  ![{{{label}}}]({{{image}}})
+{{/if}}
+{{/each}}
+{{else}}
+*No view in the model follows this viewpoint.*
+{{/if}}
+{{/if}}
+{{#each questions}}
+
+### {{{label}}}
+{{#if notAsked}}
+
+*Not asked:* {{{reason}}}
+{{else}}
+{{#unless repeated}}
+{{#if description}}
+
+{{{md-text description}}}
+{{/if}}
+{{/unless}}
+
+{{#if noneFound}}
+**None found**{{#if concerns}} — {{{concernText}}}{{/if}}.
+{{/if}}
+{{#if empty}}
+*None in this model.*
+{{/if}}
+{{#if answered}}
+{{#if isFinding}}
+**{{rowCount}} found**{{#if severity}} ({{{severity}}}){{/if}}{{#if concerns}} — {{{concernText}}}{{/if}}.
+
+{{/if}}
+{{#if answers}}
+*{{{md-text answers}}}*
+
+{{/if}}
+{{{md-row displayColumns}}}
+{{{md-rule displayColumns}}}
+{{#each displayRows}}
+{{{md-row this}}}
+{{/each}}
+{{#if truncated}}
+
+*The first {{limit}} rows are shown; there are more.*
+{{/if}}
+{{/if}}
+{{#if doesNotProve}}
+
+> *Does not prove:* {{{md-text doesNotProve}}}
+{{/if}}
+{{/if}}
+{{/each}}
+{{#if hasQuery}}
+
+{{#if queryRows}}
+{{{md-row queryColumns}}}
+{{{md-rule queryColumns}}}
+{{#each queryRows}}
+{{{md-row this}}}
+{{/each}}
+{{else}}
+*No elements found for this section.*
+{{/if}}
+{{/if}}
+{{/each}}

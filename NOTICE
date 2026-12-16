@@ -1,0 +1,37 @@
+la-generate
+https://github.com/linked-archi/la-generate
+Copyright 2026 Linked.Archi
+
+The generator code is licensed under the Apache License, Version 2.0.
+See LICENSE.
+
+Test data
+
+The Core and ArchiMate Turtle assets under src/test/resources/meta are
+published by Linked.Archi. The source files include the creators, credits,
+licence declarations and rights notices. The Linked.Archi modelling work
+is available under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/linked-archi/meta-core
+https://github.com/linked-archi/meta-archimate
+
+Definitions and scope notes quoted from the ArchiMate 4 Specification
+remain copyright 2012-2026 The Open Group. All rights reserved.
+ArchiMate is a registered trademark of The Open Group in the United States
+and other countries.
+
+The two question examples come from the Linked.Archi Meta index.
+https://github.com/linked-archi/meta-index/tree/main/site/examples
+The source revisions and file hashes are recorded in gradle/meta.properties.
+
+Build and runtime
+
+The Gradle wrapper is distributed under the Apache License, Version 2.0.
+https://github.com/gradle/gradle
+
+The distribution JAR includes the Kotlin standard library, Eclipse RDF4J,
+Handlebars.java, Jackson, picocli, SLF4J, Logback and their dependencies.
+These components retain their own licences and notices. See META-INF in
+the distribution JAR and the runtimeClasspath dependency report in Gradle.
+
+The optional interactive HTML example loads D3 v7 from https://d3js.org/.

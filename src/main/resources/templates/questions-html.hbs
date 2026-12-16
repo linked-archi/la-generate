@@ -1,0 +1,125 @@
+{{!-- The bundled HTML layout for a deliverable whose sections ask questions. --}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>{{meta.title}}</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;max-width:1100px;margin:0 auto;padding:2rem 1rem;background:#f9fafb;color:#111827;line-height:1.5}
+h1{font-size:1.8rem;border-bottom:2px solid #e5e7eb;padding-bottom:.5rem}
+h2{font-size:1.35rem;margin-top:2.5rem;border-left:4px solid #6366f1;padding-left:12px}
+h3{font-size:1.05rem;margin:1.75rem 0 .5rem}
+.meta,.context{color:#6b7280;font-size:.9rem}
+.params{padding-left:1.2rem}
+.views{padding-left:1.2rem}
+.views img{max-width:100%;border:1px solid #e5e7eb;margin:.5rem 0}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:.5rem 0 1rem;font-size:.85rem}
+th{background:#1f2937;color:#f9fafb;padding:8px 10px;text-align:left;font-weight:500}
+td{padding:6px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top}
+.found{font-weight:600}
+.none{color:#166534;font-weight:600}
+.empty,.not-asked{color:#6b7280;font-style:italic}
+.rows{color:#4b5563;font-style:italic;font-size:.9rem}
+blockquote{margin:.5rem 0;padding:.4rem .8rem;border-left:3px solid #d1d5db;color:#4b5563;font-size:.9rem;background:#f3f4f6}
+</style>
+</head>
+<body>
+<h1>{{meta.title}}</h1>
+<p class="meta">{{meta.date}} &middot; {{meta.status}} &middot; v{{meta.version}}{{#if meta.author}} &middot; {{meta.author}}{{/if}}</p>
+{{#if meta.description}}
+<p>{{meta.description}}</p>
+{{/if}}
+{{#if meta.parameters}}
+<ul class="params">
+{{#each meta.parameters}}
+<li><strong>{{name}}:</strong> {{label}} <code>{{curie}}</code></li>
+{{/each}}
+</ul>
+{{/if}}
+{{#each sections}}
+<section id="{{resultKey}}">
+<h2>{{title}}</h2>
+{{#if description}}
+<p>{{description}}</p>
+{{/if}}
+{{#if viewpoint}}
+<p class="context"><em>Viewpoint:</em> {{viewpoint.label}}{{#if concerns}} &middot; <em>Concerns:</em> {{concernText}}{{/if}}</p>
+{{else}}
+{{#if concerns}}
+<p class="context"><em>Concerns:</em> {{concernText}}</p>
+{{/if}}
+{{/if}}
+{{#if viewpoint}}
+<h3>Views</h3>
+{{#if views}}
+<ul class="views">
+{{#each views}}
+<li><strong>{{label}}</strong> &mdash; {{plural elementCount "element"}}{{#if elementCount}}: {{elementText}}{{/if}}{{#if relationshipCount}}; {{plural relationshipCount "relationship"}}{{/if}}
+{{#if image}}<br/><img src="{{image}}" alt="{{label}}"/>{{/if}}</li>
+{{/each}}
+</ul>
+{{else}}
+<p class="empty">No view in the model follows this viewpoint.</p>
+{{/if}}
+{{/if}}
+{{#each questions}}
+<h3 id="{{../resultKey}}-{{@index}}">{{label}}</h3>
+{{#if notAsked}}
+<p class="not-asked">Not asked: {{reason}}</p>
+{{else}}
+{{#unless repeated}}
+{{#if description}}
+<p>{{description}}</p>
+{{/if}}
+{{/unless}}
+{{#if noneFound}}
+<p class="none">None found{{#if concerns}} &mdash; {{concernText}}{{/if}}.</p>
+{{/if}}
+{{#if empty}}
+<p class="empty">None in this model.</p>
+{{/if}}
+{{#if answered}}
+{{#if isFinding}}
+<p class="found">{{rowCount}} found{{#if severity}} ({{severity}}){{/if}}{{#if concerns}} &mdash; {{concernText}}{{/if}}.</p>
+{{/if}}
+{{#if answers}}
+<p class="rows">{{answers}}</p>
+{{/if}}
+<div class="table-wrap"><table>
+<thead><tr>{{#each displayColumns}}<th>{{this}}</th>{{/each}}</tr></thead>
+<tbody>
+{{#each displayRows}}
+<tr>{{#each this}}<td>{{this}}</td>{{/each}}</tr>
+{{/each}}
+</tbody>
+</table></div>
+{{#if truncated}}
+<p class="rows">The first {{limit}} rows are shown; there are more.</p>
+{{/if}}
+{{/if}}
+{{#if doesNotProve}}
+<blockquote><em>Does not prove:</em> {{doesNotProve}}</blockquote>
+{{/if}}
+{{/if}}
+{{/each}}
+{{#if hasQuery}}
+{{#if queryRows}}
+<div class="table-wrap"><table>
+<thead><tr>{{#each queryColumns}}<th>{{this}}</th>{{/each}}</tr></thead>
+<tbody>
+{{#each queryRows}}
+<tr>{{#each this}}<td>{{this}}</td>{{/each}}</tr>
+{{/each}}
+</tbody>
+</table></div>
+{{else}}
+<p class="empty">No elements found for this section.</p>
+{{/if}}
+{{/if}}
+</section>
+{{/each}}
+</body>
+</html>

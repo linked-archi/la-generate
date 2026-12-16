@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><title>{{TITLE}}</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f1f5f9;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+#toolbar{padding:10px 16px;background:#1e293b;display:flex;align-items:center;gap:16px;border-bottom:1px solid #334155;flex-shrink:0;flex-wrap:wrap}
+#toolbar h1{font-size:14px;font-weight:600;color:#f1f5f9}
+#toolbar select{padding:4px 10px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#f1f5f9;font-size:13px}
+#toolbar input{padding:5px 10px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#f1f5f9;font-size:13px;width:180px}
+#toolbar .meta{font-size:12px;color:#94a3b8;margin-left:auto}
+#chart{flex:1;overflow:hidden;position:relative}
+svg{width:100%;height:100%}
+.link{fill:none;stroke-width:1.5}
+.link-serves{stroke:#22c55e}.link-realizes{stroke:#3b82f6}.link-flow{stroke:#f59e0b}
+.link-triggers{stroke:#ec4899}.link-assignment{stroke:#a855f7}.link-access{stroke:#06b6d4}
+.link-aggregation{stroke:#84cc16}.link-related{stroke:#94a3b8}
+.node circle{stroke-width:2;cursor:pointer}
+.node text{font-size:10px;fill:#e2e8f0;pointer-events:none;text-anchor:middle}
+.node:hover circle{filter:brightness(1.4)}
+.tooltip{position:absolute;padding:10px 14px;background:rgba(15,23,42,.95);border:1px solid #475569;border-radius:8px;font-size:12px;color:#e2e8f0;pointer-events:none;z-index:100;max-width:350px;line-height:1.5}
+.tooltip strong{color:#f1f5f9}
+.tooltip .rels{margin-top:6px;font-size:11px;color:#94a3b8}
+.dimmed{opacity:.08!important}
+.legend{position:absolute;bottom:16px;left:16px;background:rgba(15,23,42,.92);border:1px solid #334155;border-radius:8px;padding:14px;font-size:11px}
+.legend h4{margin:0 0 8px;font-size:12px;color:#f1f5f9}
+.legend-row{display:flex;align-items:center;gap:8px;margin:3px 0}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-line{width:20px;height:2px;flex-shrink:0;border-radius:1px}
+</style></head><body>
+<div id="toolbar">
+  <h1>{{TITLE}}</h1>
+  <select id="sectionFilter"><option value="all">All Sections</option></select>
+  <input id="search" type="search" placeholder="Search elements..."/>
+  <span class="meta">{{META}}</span>
+</div>
+<div id="chart"></div>
+<script>
+const data = {{DATA}};
+const typeColors={BusinessActor:'#f59e0b',BusinessRole:'#fb923c',BusinessCollaboration:'#fbbf24',BusinessInterface:'#fcd34d',BusinessProcess:'#10b981',BusinessFunction:'#34d399',BusinessService:'#6ee7b7',BusinessEvent:'#a7f3d0',BusinessObject:'#fde68a',BusinessInteraction:'#4ade80',ApplicationComponent:'#3b82f6',ApplicationInterface:'#60a5fa',ApplicationService:'#93c5fd',ApplicationFunction:'#7dd3fc',ApplicationProcess:'#38bdf8',DataObject:'#a5b4fc',Node:'#8b5cf6',Device:'#a78bfa',SystemSoftware:'#c4b5fd',CommunicationNetwork:'#ddd6fe',Artifact:'#e9d5ff',TechnologyInterface:'#c084fc',TechnologyService:'#d8b4fe',Path:'#a78bfa',Location:'#67e8f9',WorkPackage:'#f472b6',Deliverable:'#f9a8d4',Plateau:'#fbcfe8',Default:'#64748b'};
+const relColors={serves:'#22c55e',realizes:'#3b82f6',flow:'#f59e0b',triggers:'#ec4899',assignment:'#a855f7',access:'#06b6d4',aggregation:'#84cc16',related:'#94a3b8'};
+function shortType(t){return(t||'').split('#').pop().split('/').pop();}
+function typeColor(t){return typeColors[shortType(t)]||typeColors.Default;}
+
+const nodeMap=new Map(),links=[],nodeRels=new Map();
+const sel=document.getElementById('sectionFilter');
+(data.sections||[]).forEach(s=>{const o=document.createElement('option');o.value=s.resultKey;o.textContent=s.title;sel.appendChild(o);});
+
+// Build graph from all sections
+(data.sections||[]).forEach(s=>{
+  const rows=data[s.resultKey]||[];
+  rows.forEach(row=>{
+    if(row.sourceLabel&&row.targetLabel){
+      const sid=row.sourceLabel,tid=row.targetLabel;
+      if(!nodeMap.has(sid))nodeMap.set(sid,{id:sid,label:sid,type:'',section:s.resultKey});
+      if(!nodeMap.has(tid))nodeMap.set(tid,{id:tid,label:tid,type:'',section:s.resultKey});
+      const rel=(row.relType||'related').toLowerCase();
+      links.push({source:sid,target:tid,rel});
+      if(!nodeRels.has(sid))nodeRels.set(sid,[]);
+      nodeRels.get(sid).push({rel,target:tid});
+    } else if(row.label){
+      const label=row.label;
+      if(!nodeMap.has(label))nodeMap.set(label,{id:label,label,type:row.type||'',section:s.resultKey});
+      const relMap={assignedTo:'assignment',flowsTo:'flow',servesTo:'serves',triggeredBy:'triggers',realizes:'realizes',accesses:'access',aggregates:'aggregation'};
+      Object.entries(relMap).forEach(([col,rel])=>{
+        if(row[col]){
+          const tid=row[col];
+          if(!nodeMap.has(tid))nodeMap.set(tid,{id:tid,label:tid,type:'',section:s.resultKey});
+          links.push({source:label,target:tid,rel});
+          if(!nodeRels.has(label))nodeRels.set(label,[]);
+          nodeRels.get(label).push({rel,target:tid});
+        }
+      });
+    }
+  });
+});
+
+const nodes=Array.from(nodeMap.values());
+const container=document.getElementById('chart');
+const width=container.clientWidth,height=container.clientHeight;
+const svg=d3.select('#chart').append('svg').attr('viewBox',[0,0,width,height]);
+svg.append('defs').append('marker').attr('id','arrow').attr('viewBox','0 -5 10 10').attr('refX',18).attr('refY',0).attr('markerWidth',5).attr('markerHeight',5).attr('orient','auto').append('path').attr('d','M0,-5L10,0L0,5').attr('fill','#475569');
+const g=svg.append('g');
+svg.call(d3.zoom().scaleExtent([0.1,8]).on('zoom',e=>g.attr('transform',e.transform)));
+
+const link=g.append('g').selectAll('line').data(links).enter().append('line')
+  .attr('class',d=>'link link-'+(d.rel||'related'))
+  .attr('stroke',d=>relColors[d.rel]||relColors.related)
+  .attr('stroke-opacity',.6)
+  .attr('marker-end','url(#arrow)');
+
+const node=g.append('g').selectAll('.node').data(nodes).enter().append('g').attr('class','node')
+  .call(d3.drag().on('start',(ev,d)=>{if(!ev.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y;}).on('drag',(ev,d)=>{d.fx=ev.x;d.fy=ev.y;}).on('end',(ev,d)=>{if(!ev.active)sim.alphaTarget(0);d.fx=null;d.fy=null;}));
+
+node.append('circle')
+  .attr('r',d=>{const c=links.filter(l=>(l.source===d||l.target===d||(l.source.id===d.id)||(l.target.id===d.id)));return Math.max(6,Math.min(16,5+c.length*1.2));})
+  .attr('fill',d=>typeColor(d.type))
+  .attr('stroke',d=>{const c=d3.color(typeColor(d.type));return c?c.darker(.6):typeColor(d.type);});
+node.append('text').attr('dy',-14).text(d=>d.label);
+
+const tooltip=d3.select('body').append('div').attr('class','tooltip').style('opacity',0);
+node.on('mouseover',(ev,d)=>{
+  const rels=nodeRels.get(d.id)||[];
+  let html='<strong>'+d.label+'</strong>';
+  if(d.type)html+='<br/>'+shortType(d.type);
+  if(rels.length){html+='<div class="rels">';rels.slice(0,10).forEach(r=>html+=r.rel+' → '+r.target+'<br/>');if(rels.length>10)html+='...+'+(rels.length-10)+' more';html+='</div>';}
+  tooltip.style('opacity',1).html(html).style('left',(ev.pageX+14)+'px').style('top',(ev.pageY-10)+'px');
+  const connected=new Set([d.id]);
+  links.forEach(l=>{const sid=typeof l.source==='object'?l.source.id:l.source;const tid=typeof l.target==='object'?l.target.id:l.target;if(sid===d.id)connected.add(tid);if(tid===d.id)connected.add(sid);});
+  node.classed('dimmed',n=>!connected.has(n.id));
+  link.classed('dimmed',l=>{const sid=typeof l.source==='object'?l.source.id:l.source;const tid=typeof l.target==='object'?l.target.id:l.target;return sid!==d.id&&tid!==d.id;});
+}).on('mouseout',()=>{tooltip.style('opacity',0);node.classed('dimmed',false);link.classed('dimmed',false);});
+
+const sim=d3.forceSimulation(nodes)
+  .force('link',d3.forceLink(links).id(d=>d.id).distance(90).strength(.4))
+  .force('charge',d3.forceManyBody().strength(-350))
+  .force('center',d3.forceCenter(width/2,height/2))
+  .force('collision',d3.forceCollide(30))
+  .force('x',d3.forceX(width/2).strength(.03))
+  .force('y',d3.forceY(height/2).strength(.03))
+  .on('tick',()=>{
+    link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+    node.attr('transform',d=>'translate('+d.x+','+d.y+')');
+  });
+
+sel.addEventListener('change',e=>{
+  const key=e.target.value;
+  if(key==='all'){node.style('opacity',1);link.style('opacity',.6);return;}
+  const sn=new Set();(data[key]||[]).forEach(r=>{if(r.label)sn.add(r.label);if(r.sourceLabel){sn.add(r.sourceLabel);sn.add(r.targetLabel);}});
+  node.style('opacity',d=>sn.has(d.id)?1:.06);
+  link.style('opacity',l=>{const sid=typeof l.source==='object'?l.source.id:l.source;const tid=typeof l.target==='object'?l.target.id:l.target;return sn.has(sid)&&sn.has(tid)?.6:.02;});
+});
+document.getElementById('search').addEventListener('input',e=>{
+  const q=e.target.value.toLowerCase();
+  if(!q){node.style('opacity',1);link.style('opacity',.6);return;}
+  const m=new Set();nodes.forEach(n=>{if(n.label.toLowerCase().includes(q))m.add(n.id);});
+  node.style('opacity',d=>m.has(d.id)?1:.06);
+  link.style('opacity',l=>{const sid=typeof l.source==='object'?l.source.id:l.source;const tid=typeof l.target==='object'?l.target.id:l.target;return m.has(sid)||m.has(tid)?.6:.02;});
+});
+</script>
+<div class="legend">
+  <h4>Elements</h4>
+  <div class="legend-row"><div class="legend-dot" style="background:#f59e0b"></div>Business Actor/Role</div>
+  <div class="legend-row"><div class="legend-dot" style="background:#10b981"></div>Business Process/Function</div>
+  <div class="legend-row"><div class="legend-dot" style="background:#3b82f6"></div>Application Component</div>
+  <div class="legend-row"><div class="legend-dot" style="background:#8b5cf6"></div>Technology</div>
+  <div class="legend-row"><div class="legend-dot" style="background:#f472b6"></div>Implementation</div>
+  <h4 style="margin-top:10px">Relationships</h4>
+  <div class="legend-row"><div class="legend-line" style="background:#22c55e"></div>serves</div>
+  <div class="legend-row"><div class="legend-line" style="background:#3b82f6"></div>realizes</div>
+  <div class="legend-row"><div class="legend-line" style="background:#f59e0b"></div>flow</div>
+  <div class="legend-row"><div class="legend-line" style="background:#ec4899"></div>triggers</div>
+  <div class="legend-row"><div class="legend-line" style="background:#a855f7"></div>assignment</div>
+  <div class="legend-row"><div class="legend-line" style="background:#06b6d4"></div>access</div>
+</div>
+</body></html>

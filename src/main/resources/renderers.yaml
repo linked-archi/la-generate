@@ -1,0 +1,27 @@
+# Diagram compiler configuration.
+# Each entry defines how to compile a diagram source file to SVG.
+# The tool shells out to these commands when embedding diagrams in documents.
+#
+# Placeholders: {input} = source file path, {output} = target SVG path
+
+renderers:
+  mermaid:
+    command: "mmdc"
+    args: ["-i", "{input}", "-o", "{output}", "-t", "neutral", "--backgroundColor", "transparent"]
+    inputExt: ".mmd"
+    outputExt: ".svg"
+    install: "npm install -g @mermaid-js/mermaid-cli"
+
+  plantuml:
+    command: "plantuml"
+    args: ["-tsvg", "-o", "{outputDir}", "{input}"]
+    inputExt: ".puml"
+    outputExt: ".svg"
+    install: "brew install plantuml"
+
+  d2:
+    command: "d2"
+    args: ["--theme", "0", "{input}", "{output}"]
+    inputExt: ".d2"
+    outputExt: ".svg"
+    install: "curl -fsSL https://d2lang.com/install.sh | sh"
