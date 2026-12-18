@@ -12,20 +12,20 @@ java -version
 
 ## Get the distribution
 
-The distribution is one file, `la-generate-<version>.zip`. Build it from the source with Git and a
-JDK 25. The first build downloads Gradle and the libraries.
+The distribution is one file, `la-generate-<version>.zip`. Each release has it on the
+[releases page](https://github.com/linked-archi/la-generate/releases), with a file `SHA256SUMS`
+that holds its SHA-256. Download both into one directory and check the ZIP before you unpack it.
 
 ```sh
-git clone https://github.com/linked-archi/la-generate.git
-cd la-generate
-./gradlew distZip
-ls build/distributions/
+sha256sum --check SHA256SUMS
 ```
+
+On macOS the command is `shasum -a 256 --check SHA256SUMS`.
 
 Unpack the ZIP where you keep tools and put its `bin` directory on `PATH`.
 
 ```sh
-unzip build/distributions/la-generate-0.2.0.zip -d "$HOME/tools"
+unzip la-generate-0.2.0.zip -d "$HOME/tools"
 export PATH="$HOME/tools/la-generate-0.2.0/bin:$PATH"
 ```
 
@@ -34,6 +34,20 @@ Then check that it starts. It prints its version.
 ```bash
 la-generate --version
 ```
+
+## Build it from the source
+
+A version that has no release yet, or a change of your own, is built from the source with Git and
+a JDK 25. The first build downloads Gradle and the libraries.
+
+```sh
+git clone https://github.com/linked-archi/la-generate.git
+cd la-generate
+./gradlew distZip
+ls build/distributions/
+```
+
+The ZIP in `build/distributions/` is unpacked the same way.
 
 ## What the distribution holds
 
@@ -59,7 +73,9 @@ java -jar la-generate-0.2.0-all.jar --version
 
 ## On Windows
 
-The launcher is `bin\la-generate.bat`. It takes the same commands and options.
+The launcher is `bin\la-generate.bat`. It takes the same commands and options. In PowerShell,
+`Get-FileHash la-generate-0.2.0.zip` prints the SHA-256 of the download, to compare with the one
+in `SHA256SUMS`.
 
 The examples in these pages are written for a POSIX shell. `cmd.exe` and PowerShell read quotes
 differently, so a request that holds JSON or a space is best kept in an

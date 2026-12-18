@@ -40,7 +40,8 @@ bin/la-generate generate --model examples/reviews/architecture.trig \
   --section 5 --format html --output returns-section5.html
 ```
 
-Build the ZIP from source with `./gradlew distZip`. It appears in `build/distributions/`.
+Each [release](https://github.com/linked-archi/la-generate/releases) has the ZIP and its SHA-256.
+To build it from source, run `./gradlew distZip`. It appears in `build/distributions/`.
 
 ## Documentation
 
@@ -232,6 +233,21 @@ question models come from [Meta's examples](https://github.com/linked-archi/meta
 The exact revisions and checksums are in [the lock](gradle/meta.properties).
 The optional D3 demo fetches D3 v7 from `d3js.org` in the browser.
 
+### Publish a release
+
+The version is set in `build.gradle.kts`. `Main.kt` repeats it, and a test holds the two together.
+`ci/check_release.py` holds the first section of `CHANGELOG.md` to that version, and the file names
+of the distribution in this README and in `docs/`. The workflow runs it for every change.
+
+To release, give the version its date in the changelog, `## <version> — 2026-01-31` in place of
+`## <version> — unreleased`, and push the tag `v<version>` of that commit.
+`python3 ci/check_release.py v<version>` says beforehand whether the checkout is ready for the tag.
+
+The workflow refuses a tag that names another version, or a version without a date. It then
+verifies the commit as it does every change, runs the ZIP on Linux, macOS and Windows, and
+publishes a GitHub release with that ZIP and `SHA256SUMS`. A release that exists is not replaced:
+a correction gets a new version.
+
 ## Project Structure
 
 ```
@@ -262,7 +278,7 @@ src/main/resources/
   d3-interactive.html  — Built-in D3 force graph template
 
 docs/                  — the documentation, built with MkDocs (mkdocs.yml)
-ci/                    — checks of the packaged JAR, the distribution, the schema and the documentation
+ci/                    — checks of the packaged JAR, the distribution, the schema, the documentation and the version
 
 src/test/resources/
   meta/                — pinned Meta inputs for local tests
