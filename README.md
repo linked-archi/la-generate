@@ -40,12 +40,14 @@ bin/la-generate generate --model examples/reviews/architecture.trig \
   --section 5 --format html --output returns-section5.html
 ```
 
-Each [release](https://github.com/linked-archi/la-generate/releases) has the ZIP and its SHA-256.
+Each [release](https://github.com/linked-archi/la-generate/releases) has the ZIP, the single JAR
+and their SHA-256.
 To build it from source, run `./gradlew distZip`. It appears in `build/distributions/`.
 
 ## Documentation
 
-The documentation is in [`docs/`](docs/index.md), and in the distribution ZIP.
+The documentation is published at <https://linked-archi.github.io/la-generate/>. Its pages are in
+[`docs/`](docs/index.md), and in the distribution ZIP.
 
 | To | Read |
 |---|---|
@@ -245,8 +247,8 @@ To release, give the version its date in the changelog, `## <version> — 2026-0
 
 The workflow refuses a tag that names another version, or a version without a date. It then
 verifies the commit as it does every change, runs the ZIP on Linux, macOS and Windows, and
-publishes a GitHub release with that ZIP and `SHA256SUMS`. A release that exists is not replaced:
-a correction gets a new version.
+publishes a GitHub release with that ZIP, the single JAR and `SHA256SUMS`. A release that exists
+is not replaced: a correction gets a new version.
 
 ## Project Structure
 

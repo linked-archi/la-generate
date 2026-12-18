@@ -42,15 +42,17 @@ jobs:
           python ci/check_schema.py
       - name: Run the distribution through its launcher and hold the documentation to it
         run: ./gradlew checkDistribution checkDocs
-      - name: Record the SHA-256 of the ZIP
-        working-directory: build/distributions
-        run: sha256sum la-generate-*.zip > SHA256SUMS
+      - name: Gather the ZIP and the single JAR, with their SHA-256
+        run: |
+          mkdir build/release
+          cp build/distributions/la-generate-*.zip build/libs/la-generate-*-all.jar build/release/
+          cd build/release
+          sha256sum la-generate-*.zip la-generate-*-all.jar > SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: distribution
           path: |
-            build/distributions/la-generate-*.zip
-            build/distributions/SHA256SUMS
+            build/release/
             build/reports/distribution.json
           if-no-files-found: error
       - name: Assemble pinned semantic assets
@@ -107,7 +109,7 @@ jobs:
           path: dist
       - name: Run the ZIP through its launcher and compare what it writes
         shell: bash
-        run: python ci/check_distribution.py dist/distributions/la-generate-*.zip --expect dist/reports/distribution.json --keep written
+        run: python ci/check_distribution.py dist/release/la-generate-*.zip --expect dist/reports/distribution.json --keep written
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -115,8 +117,9 @@ jobs:
           path: written/
 
   # A tag v<version> publishes a release: the ZIP that verify built and the three platforms ran,
-  # with its SHA-256. verify refuses a tag that does not name the version of the build, and a
-  # version that the changelog still calls unreleased. A release that exists is not replaced.
+  # and the single JAR that verify built and checked, with their SHA-256. verify refuses a tag that
+  # does not name the version of the build, and a version that the changelog still calls
+  # unreleased. A release that exists is not replaced.
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [verify, distribution]
@@ -129,17 +132,20 @@ jobs:
         with:
           name: distribution
           path: dist
-      - name: Publish the ZIP and its SHA-256
+      - name: Publish the ZIP and the single JAR, with their SHA-256
         env:
           GH_TOKEN: ${{ github.token }}
-        working-directory: dist/distributions
+        working-directory: dist/release
         run: |
           archive="la-generate-${GITHUB_REF_NAME#v}.zip"
-          [ -f "$archive" ] || { echo "The build has no $archive" >&2; exit 1; }
+          jar="la-generate-${GITHUB_REF_NAME#v}-all.jar"
+          for file in "$archive" "$jar"; do
+            grep -qF "  $file" SHA256SUMS || { echo "SHA256SUMS does not list $file" >&2; exit 1; }
+          done
           sha256sum --check --strict SHA256SUMS
           tagged="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME"
           printf 'Requires Java 25.\n\n[Install](%s/docs/install.md) · [Release notes](%s/CHANGELOG.md)\n' \
             "$tagged" "$tagged" > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "la-generate $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
-            "$archive" SHA256SUMS
+            "$archive" "$jar" SHA256SUMS
