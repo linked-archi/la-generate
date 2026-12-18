@@ -58,8 +58,8 @@
   assets is refused, and an earlier file stays as it was.
 - Optional `generator` in version 1 JSON: the build that asked the questions. It
   is no part of the request ID. An issue rendered by another build names both.
-- A release on GitHub has the distribution ZIP and `SHA256SUMS`. The ZIP is the one
-  the build ran through its launcher on Linux, macOS and Windows.
+- A release on GitHub has the distribution ZIP, the single JAR and `SHA256SUMS`. The
+  ZIP is the one the build ran through its launcher on Linux, macOS and Windows.
 - The schema marks the text kept for the layouts (`rows`, `displayColumns`,
   `displayRows`, `context.data`) as not normative. The typed result is `columns`
   and `terms`.

@@ -14,13 +14,15 @@ java -version
 
 The distribution is one file, `la-generate-<version>.zip`. Each release has it on the
 [releases page](https://github.com/linked-archi/la-generate/releases), with a file `SHA256SUMS`
-that holds its SHA-256. Download both into one directory and check the ZIP before you unpack it.
+that holds the SHA-256 of each file of the release. Download both into one directory and check
+the ZIP before you unpack it.
 
 ```sh
-sha256sum --check SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
 ```
 
-On macOS the command is `shasum -a 256 --check SHA256SUMS`.
+On macOS the command is `shasum -a 256 --check --ignore-missing SHA256SUMS`. Both check the files
+that are there and pass over one you did not download.
 
 Unpack the ZIP where you keep tools and put its `bin` directory on `PATH`.
 
@@ -64,8 +66,9 @@ The examples in these pages run from the unpacked directory, with `la-generate` 
 
 ## The single JAR
 
-`./gradlew shadowJar` writes `build/libs/la-generate-<version>-all.jar`, one file with everything in
-it. It takes the same commands and options.
+Each release also has `la-generate-<version>-all.jar`, one file with everything in it. It takes
+the same commands and options, and `SHA256SUMS` lists it too. From the source,
+`./gradlew shadowJar` writes it into `build/libs/`.
 
 ```sh
 java -jar la-generate-0.2.0-all.jar --version
