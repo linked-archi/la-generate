@@ -2,6 +2,8 @@ name: Verify la-generate
 
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -24,6 +26,13 @@ jobs:
         with:
           python-version: '3.12'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Hold the changelog, the pages and a release tag to the version of the build
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            python ci/check_release.py "$GITHUB_REF_NAME"
+          else
+            python ci/check_release.py
+          fi
       - name: Test and package
         run: ./gradlew test shadowJar distZip
       - name: Check the packaged catalogue, reviews, RDF parsers and exports
@@ -33,11 +42,15 @@ jobs:
           python ci/check_schema.py
       - name: Run the distribution through its launcher and hold the documentation to it
         run: ./gradlew checkDistribution checkDocs
+      - name: Record the SHA-256 of the ZIP
+        working-directory: build/distributions
+        run: sha256sum la-generate-*.zip > SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: distribution
           path: |
             build/distributions/la-generate-*.zip
+            build/distributions/SHA256SUMS
             build/reports/distribution.json
           if-no-files-found: error
       - name: Assemble pinned semantic assets
@@ -100,3 +113,33 @@ jobs:
         with:
           name: written-on-${{ matrix.os }}
           path: written/
+
+  # A tag v<version> publishes a release: the ZIP that verify built and the three platforms ran,
+  # with its SHA-256. verify refuses a tag that does not name the version of the build, and a
+  # version that the changelog still calls unreleased. A release that exists is not replaced.
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [verify, distribution]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distribution
+          path: dist
+      - name: Publish the ZIP and its SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: dist/distributions
+        run: |
+          archive="la-generate-${GITHUB_REF_NAME#v}.zip"
+          [ -f "$archive" ] || { echo "The build has no $archive" >&2; exit 1; }
+          sha256sum --check --strict SHA256SUMS
+          tagged="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME"
+          printf 'Requires Java 25.\n\n[Install](%s/docs/install.md) · [Release notes](%s/CHANGELOG.md)\n' \
+            "$tagged" "$tagged" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "la-generate $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$archive" SHA256SUMS
