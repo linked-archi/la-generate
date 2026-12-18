@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 RUN = ["install.md", "first-document.md", "guide/templates.md", "guide/generate.md", "guide/reviews.md",
-       "guide/saved-results.md", "guide/automation.md"]
+       "guide/saved-results.md", "guide/automation.md", "guide/other-metamodels.md"]
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 FENCE = re.compile(r"^```(\w+)([^\n]*)\n(.*?)^```\s*$", re.M | re.S)

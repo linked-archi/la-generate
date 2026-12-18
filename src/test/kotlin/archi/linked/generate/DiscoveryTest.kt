@@ -1,5 +1,6 @@
 package archi.linked.generate
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -75,6 +76,30 @@ class DiscoveryTest {
         val document = list["templates"].single { it["iri"].asText().endsWith("/archimate4/deliverable-templates#$add") }
         assertEquals(8, document["sections"].size())
         assertContains(command("list", "--param", "model=${base}missing", expected = 1, file = file), "Unknown model")
+    }
+
+    @Test fun `a packaged extension is an input for the models that conform to it and for no other`() {
+        val decisions = dir.resolve("decisions.trig").apply {
+            writeText(sample.readText() + File("examples/reviews/decisions.trig").readText())
+        }
+        fun assets(report: JsonNode) = report["assets"].properties().associate { it.key to it.value.asText() }
+        val plain = json.readTree(command("list", "--json"))
+        val list = json.readTree(command("list", "--json", file = decisions))
+        assertEquals(listOf("https://meta.linked.archi/arch-decision/metamodel#ArchitectureDecisions", manifest),
+            list["manifests"].map { it.asText() })
+        assertEquals(plain["templates"].map { it["iri"] }, list["templates"].map { it["iri"] })
+        assertEquals(plain["inventory"], list["inventory"])
+        assertTrue(assets(plain).keys.none { it.startsWith("extensions/") })
+        assertEquals(assets(plain) + listOf("metamodel", "onto", "tax").associate {
+            val path = "extensions/arch-decision/arch-decision-$it.ttl"
+            path to File("src/test/resources/meta/$path").readBytes().sha256()
+        }, assets(list))
+        // No catalogue of a review lists the decision record, so each review selects what it did before.
+        for ((project, cycle) in listOf("checkout" to "c1", "checkout" to "c2", "returns" to "r1")) {
+            fun scope(file: File) = json.readTree(command("inspect", "--template", add, *scopeArgs,
+                "--project", base + project, "--cycle", base + cycle, "--json", file = file))["scope"]
+            assertEquals(scope(sample), scope(decisions), cycle)
+        }
     }
 
     @Test fun `no implicit language guess and no fallback when an explicit stage is invalid`() {

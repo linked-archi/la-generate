@@ -85,6 +85,12 @@
   compares every document byte for byte.
 - Argument files are documented and part of the distribution check: a request kept in
   one, `la-generate @request.txt`, reads the same in every shell.
+- The distribution holds the Architecture Decisions extension. A model that conforms to
+  ArchiMate and to the extension is listed, inspected and generated from without
+  `--assets`, and the questions of Core about relationships follow the links of a decision.
+  The files of the extension are inputs of a request only for such a model, and
+  no part of the request ID of any other. `decisions.trig` in the review example
+  holds a decision record.
 
 - Sections that ask model questions (`arch:sectionAsks`): each question is asked in list order,
   pre-bound with `VALUES` — `?model` the deliverable's model, `?viewpoint` the section's

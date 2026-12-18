@@ -186,6 +186,20 @@ class Distribution:
             if rendered["runId"] != receipt["runId"]:
                 raise SystemExit("A rendered document carries the request of its result")
 
+        # The distribution also holds the Architecture Decisions extension. A model that follows it
+        # beside ArchiMate needs no stage, and a decision that names an element is one of its relationships.
+        decided = self.model("decisions.trig", "architecture.trig", "decisions.trig")
+        followed = json.loads(self.printed("decisions-list", ["list", "--model", decided, "--json"]))["manifests"]
+        if len(followed) != 2 or not followed[0].endswith("#ArchitectureDecisions"):
+            raise SystemExit("decisions: expected a model of ArchiMate and the Architecture Decisions extension")
+        assessment = "https://meta.linked.archi/core-deliverable-templates#ChangeImpactAssessment"
+        impact, _ = self.document("decisions-impact", "generate",
+                                  ["--model", decided, "--template", assessment, "--param", "focus=" + BASE + "/refunds",
+                                   "--meta", META, "--allow-partial"], "md", exit=3)
+        decision = "| incoming | Related Concept | ADR 7: Refunds are paid through the Payment API |"
+        if decision not in impact.read_text(encoding="utf-8"):
+            raise SystemExit("decisions: the decision about Refunds is missing from its impact assessment")
+
         self.refused("without-consent", "generate", [*draft, "--format", "html"], 1, "failed")
         self.refused("unsupported-format", "generate", [*draft, "--format", "pdf", "--allow-partial"], 4, "unsupported")
         usage = self.run(["generate"])

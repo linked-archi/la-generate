@@ -15,6 +15,7 @@ that a change in Checkout can be reviewed by Returns.
 | `scopes.schema.json` | The JSON Schema of the index. The tool also checks the entries against the model. |
 | `landscape-views.trig` | Six more views of the whole model, for a landscape document |
 | `returns-views.trig`, `scopes-returns-views.json` | The six views that Returns lacks, and the index after their approval |
+| `decisions.trig` | A decision record, for [a model with decisions](other-metamodels.md#the-architecture-decisions-extension). No review lists it. |
 
 | Project | Review | Changes | Read-only context | Evidence |
 | --- | --- | --- | --- | --- |

@@ -1,0 +1,26 @@
+# A decision record of the Returns project. Append to architecture.trig.
+# The model then conforms to ArchiMate 4.0 and to the Architecture Decisions extension.
+# No catalogue of a review lists the record: it is evidence of the whole model.
+@prefix ex: <https://example.org/retail/> .
+@prefix arch: <https://meta.linked.archi/core#> .
+@prefix ad: <https://meta.linked.archi/arch-decision#> .
+@prefix admm: <https://meta.linked.archi/arch-decision/metamodel#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+ex:decisions {
+  ex:model arch:modelConformsToMetamodel admm:ArchitectureDecisions .
+
+  ex:refund-delay a ad:Issue ; arch:inModel ex:model ;
+    skos:prefLabel "Refunds wait for the nightly batch"@en .
+  ex:pay-through-api a ad:Option ; arch:inModel ex:model ;
+    skos:prefLabel "Refunds asks the Payment API to pay"@en .
+  ex:pay-from-ledger a ad:Option ; arch:inModel ex:model ;
+    skos:prefLabel "Refunds pays from a ledger of its own"@en .
+  ex:adr-7 a ad:Decision ; arch:inModel ex:model ;
+    skos:prefLabel "ADR 7: Refunds are paid through the Payment API"@en ;
+    ad:hasIssue ex:refund-delay ;
+    ad:hasSelectedOption ex:pay-through-api ; ad:hasAlternative ex:pay-from-ledger ;
+    ad:relatedConcept ex:refunds, ex:payment ;
+    ad:justification "One service pays and refunds, so Checkout and Returns review one interface."@en .
+  ex:refunds ad:associatedIssue ex:refund-delay .
+}

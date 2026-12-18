@@ -6,7 +6,8 @@ section can ask model questions, list the views that follow a viewpoint, run an 
 query or present a narrative. Handlebars layouts turn the results into a document.
 
 It is a command-line tool that runs on Java, offline. The distribution holds the Linked.Archi Core
-and ArchiMate 3.2 and 4.0 definitions: their deliverable templates, viewpoints and questions.
+and ArchiMate 3.2 and 4.0 definitions: their deliverable templates, viewpoints and questions. It
+also holds the Architecture Decisions extension, for a model that keeps decision records.
 
 ## How it works
 

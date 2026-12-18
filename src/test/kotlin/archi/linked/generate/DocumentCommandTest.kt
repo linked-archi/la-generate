@@ -240,6 +240,27 @@ class DocumentCommandTest {
         assertEquals(3, setOf(markdown, json, receipt("html", "one.html")).size)
     }
 
+    @Test fun `a relationship of a packaged extension is read for a model that conforms to it`() {
+        val conforms = "ex:model arch:modelConformsToMetamodel admm:ArchitectureDecisions ."
+        val decisions = dir.resolve("decisions.trig").apply {
+            writeText(source.readText() + File("examples/reviews/decisions.trig").readText())
+        }
+        assertContains(decisions.readText(), conforms)
+        fun assessment(model: File): String {
+            generate("--param", "focus=${base}refunds", "--allow-partial", expected = 3, model = model,
+                template = impact, format = "markdown")
+            return dest.readText()
+        }
+        val text = assessment(decisions)
+        assertContains(text, "| incoming | Related Concept | ADR 7: Refunds are paid through the Payment API |")
+        assertContains(text, "| outgoing | Associated Issue | Refunds wait for the nightly batch |")
+        assertContains(text, "| incoming | Serving | Payment API |")
+        // The conformance of the model selects the definitions. The statements alone do not.
+        val other = assessment(dir.resolve("other.trig").apply { writeText(decisions.readText().replace(conforms, "")) })
+        assertContains(other, "| incoming | Serving | Payment API |")
+        assertFalse("ADR 7" in other || "nightly batch" in other)
+    }
+
     @Test fun `the same frozen inputs reproduce after a shared service changes`() {
         fun render(file: File) = generate(*review("r1"), "--allow-partial", expected = 3, model = file)
         val before = render(source)

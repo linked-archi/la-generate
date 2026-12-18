@@ -76,8 +76,8 @@ A review is `ready` although no project review asks some of its questions. Those
   `--manifest IRI` only for a model without that statement.
 - The definitions come from the verified assets, never from the model file: the metamodel, the
   viewpoints, the templates and the questions. The model supplies its own elements, relationships
-  and views. The distribution holds Core and ArchiMate 3.2 and 4.0. For others, see
-  [Use another metamodel](other-metamodels.md).
+  and views. The distribution holds Core, ArchiMate 3.2 and 4.0 and the Architecture Decisions
+  extension. For others, see [Use another metamodel](other-metamodels.md).
 - A template declares its inputs as parameters. Give one IRI for each, under the local name of the
   parameter's `sh:path`: `--param focus=IRI` for `arch:focus`. Inspection checks for a missing or
   repeated input, a required input, the counts, the node kind and the class. Only the verified

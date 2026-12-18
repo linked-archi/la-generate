@@ -88,8 +88,9 @@ Give `--model` your own RDF file: Turtle, TriG, N-Quads or N-Triples.
 
 - The file holds one `arch:Model`. If it holds several, add `--param model=IRI`.
 - The model names its metamodel with `arch:modelConformsToMetamodel`. ArchiMate 3.2 and 4.0 are
-  in the distribution. For a model without that statement add `--manifest IRI`. For another
-  metamodel see [Use another metamodel](guide/other-metamodels.md).
+  in the distribution, and so is the Architecture Decisions extension. For a model without that
+  statement add `--manifest IRI`. For another metamodel see
+  [Use another metamodel](guide/other-metamodels.md).
 - Elements and relationships state their model with `arch:inModel`, and a view names its viewpoint.
   Models written by la-gram and the Linked.Archi converters do.
 
