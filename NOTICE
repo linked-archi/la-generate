@@ -5,10 +5,11 @@ Copyright 2026 Linked.Archi
 The generator code is licensed under the Apache License, Version 2.0.
 See LICENSE.
 
-Test data
+Semantic assets and test data
 
 The Core and ArchiMate Turtle assets under src/test/resources/meta are
-published by Linked.Archi. The source files include the creators, credits,
+published by Linked.Archi. The JAR bundles the Core and ArchiMate definition
+files under catalogue/. The source files include the creators, credits,
 licence declarations and rights notices. The Linked.Archi modelling work
 is available under Creative Commons Attribution 4.0 International.
 https://creativecommons.org/licenses/by/4.0/

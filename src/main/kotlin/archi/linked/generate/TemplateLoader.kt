@@ -79,9 +79,12 @@ object TemplateLoader {
     """
 
     private const val PARAMETERS_QUERY = """$PREFIXES
-        SELECT ?path ?name ?optional ?description ?order WHERE {
+        SELECT ?path ?name ?optional ?description ?order ?kind ?class ?datatype WHERE {
             <{IRI}> arch:templateParameter|sh:parameter ?p .
             ?p sh:path ?path .
+            OPTIONAL { ?p sh:nodeKind ?kind }
+            OPTIONAL { ?p sh:class ?class }
+            OPTIONAL { ?p sh:datatype ?datatype }
             OPTIONAL { ?p sh:name ?name }
             OPTIONAL { ?p sh:optional ?optional }
             OPTIONAL { ?p sh:description ?description . FILTER(lang(?description) = "" || langMatches(lang(?description), "en")) }

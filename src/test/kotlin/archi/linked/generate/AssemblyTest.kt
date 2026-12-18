@@ -5,6 +5,7 @@ import org.eclipse.rdf4j.model.impl.SimpleValueFactory
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
@@ -211,7 +212,7 @@ class AssemblyTest {
     // ── Section queries ───────────────────────────────────────────
 
     @Test
-    fun `a section query runs as before, with its parameters substituted`() {
+    fun `a section query runs as before, with typed parameter bindings`() {
         val model = Fixtures.turtle("""
             ex:p1 a arch:Element ; skos:prefLabel "One"@en ; ex:in ex:project .
             ex:p2 a arch:Element ; skos:prefLabel "Two"@en ; ex:in ex:elsewhere .
@@ -229,5 +230,23 @@ class AssemblyTest {
         assertEquals(listOf(mapOf("label" to "One")), run.assembly.context.data["elements"])
         assertTrue(run.assembly.context.answers.isEmpty())
         assertTrue("| label |\n| --- |\n| One |" in run.text, run.text)
+    }
+
+    @Test
+    fun `parameters are single valued and bound outside string literals and comments only`() {
+        assertFails { ContextAssembler.parseParams("""{"x":"1","x":"2"}""") }
+        assertFails { ContextAssembler.parseParams("""{"x":"1"}""", listOf("x=2")) }
+        assertFails { ContextAssembler.parseParams("invalid") }
+        assertEquals("a=b", ContextAssembler.parseParams(null, listOf("x=a=b"))["x"])
+        val query = """SELECT (${'$'}tag AS ?bound) ("${'$'}tag" AS ?literal) WHERE {} # ${'$'}unused"""
+        val section = TemplateSection("urn:one", 1, "First", null, "values", query, null, null)
+        val template = DeliverableTemplate("urn:test", "Inputs", null, null, emptyList(), listOf(section))
+        val tag = "a \"quoted\" value"
+        Sources(GraphSource.fromFiles(emptyList())).use { sources ->
+            val result = ContextAssembler.assemble(template, sources, null, mapOf("tag" to tag), null)
+            assertEquals(emptyList(), result.failures)
+            assertEquals(mapOf("bound" to tag, "literal" to "\$tag"), result.context.data.getValue("values").single())
+            assertTrue(ContextAssembler.assemble(template, sources, null, emptyMap(), null).failures.isNotEmpty())
+        }
     }
 }

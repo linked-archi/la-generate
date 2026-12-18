@@ -1,5 +1,12 @@
 package archi.linked.generate
 
+import com.fasterxml.jackson.annotation.JsonInclude
+import org.eclipse.rdf4j.model.BNode
+import org.eclipse.rdf4j.model.IRI
+import org.eclipse.rdf4j.model.Literal
+import org.eclipse.rdf4j.model.TripleTerm
+import org.eclipse.rdf4j.model.Value
+
 class UnsupportedDeliverable(message: String) : IllegalArgumentException(message)
 
 /**
@@ -47,8 +54,27 @@ data class Parameter(
     val name: String,
     val optional: Boolean,
     val description: String?,
-    val order: Int
+    val order: Int,
+    val nodeKind: String? = null,
+    val requiredClass: String? = null,
+    val datatype: String? = null
 )
+
+/** Lossless RDF cells, independent of display names. An unbound cell is JSON null. */
+internal fun Value?.cell(): Map<String, Any>? = when (this) {
+    null -> null
+    is IRI -> mapOf("type" to "iri", "value" to stringValue())
+    is BNode -> mapOf("type" to "bnode", "value" to id)
+    is Literal -> buildMap {
+        put("type", "literal")
+        put("value", label)
+        put("datatype", datatype.stringValue())
+        language.ifPresent { put("language", it) }
+        if (baseDirection != Literal.BaseDirection.NONE) put("direction", baseDirection.name.lowercase())
+    }
+    is TripleTerm -> mapOf("type" to "triple", "value" to listOf(subject.cell(), predicate.cell(), getObject().cell()))
+    else -> error("Unsupported RDF term")
+}
 
 /** A resource as a document names it: its label, or its compact IRI when it has none. */
 data class Term(val iri: String, val label: String, val curie: String) {
@@ -64,21 +90,32 @@ data class RenderContext(
     /** Section results keyed by arch:sectionResultKey */
     val data: Map<String, List<Map<String, String?>>>,
     /** The answers of the sections that ask questions, keyed by arch:sectionResultKey */
-    val answers: Map<String, SectionAnswers> = emptyMap()
+    val answers: Map<String, SectionAnswers> = emptyMap(),
+    val queryColumns: Map<String, List<String>> = emptyMap(),
+    val queryTerms: Map<String, List<List<Map<String, Any>?>>> = emptyMap()
 ) {
     /** Convenience: build the full Handlebars context map */
     fun toHandlebarsContext(): Map<String, Any?> = buildMap {
         put("meta", meta)
+        // Where an issued document first asked each question: a later use points back to it.
+        val first = mutableMapOf<String, Map<String, Any?>>()
         put("sections", sections.map { s ->
             buildMap {
                 put("order", s.order)
                 put("title", s.title)
                 put("description", s.description)
                 put("resultKey", s.resultKey)
-                answers[s.resultKey]?.let { putAll(it.toMap()) }
+                answers[s.resultKey]?.let { section ->
+                    putAll(section.toMap())
+                    put("questions", section.questions.mapIndexed { index, answer ->
+                        val here = mapOf("title" to s.title, "anchor" to "${s.resultKey}-$index")
+                        val earlier = first.putIfAbsent(answer.question.iri, here)
+                        answer.toMap() + ("firstAsked" to earlier?.takeIf { answer.occurrenceId != null })
+                    })
+                }
                 // Every inline query is also available to the ordered section layouts.
                 data[s.resultKey]?.let { rows ->
-                    val columns = rows.firstOrNull()?.keys?.toList() ?: emptyList()
+                    val columns = queryColumns[s.resultKey] ?: rows.firstOrNull()?.keys?.toList().orEmpty()
                     put("hasQuery", true)
                     put("queryColumns", columns)
                     put("queryRows", rows.map { row -> columns.map { row[it] ?: "" } })
@@ -95,7 +132,9 @@ data class SectionMeta(
     val title: String,
     val description: String?,
     val resultKey: String,
-    val renderer: String?
+    val renderer: String?,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val sectionId: String? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val occurrenceId: String? = null
 )
 
 /** What a section that asks questions shows: its viewpoint's views and its questions' answers. */
@@ -138,7 +177,12 @@ data class ViewSummary(
     )
 }
 
-enum class AnswerStatus { ANSWERED, NONE_FOUND, EMPTY, NOT_ASKED }
+enum class AnswerStatus {
+    ANSWERED, NONE_FOUND, EMPTY, NOT_ASKED;
+
+    @com.fasterxml.jackson.annotation.JsonValue
+    fun code() = name.lowercase().replace('_', '-')
+}
 
 /**
  * A question as a section asked it: what it asks and what a row means, then its rows — or why it
@@ -150,7 +194,7 @@ data class Answer(
     val description: String?,
     val answers: String?,
     val doesNotProve: String?,
-    val isFinding: Boolean,
+    @get:com.fasterxml.jackson.annotation.JsonProperty("isFinding") val isFinding: Boolean,
     val severity: String?,
     val resultKey: String?,
     val concerns: List<Term>,
@@ -166,7 +210,9 @@ data class Answer(
     val limit: Int? = null,
     val truncated: Boolean = false,
     /** Asked by an earlier section too: a layout may leave out what it said there. */
-    val repeated: Boolean = false
+    val repeated: Boolean = false,
+    val terms: List<List<Map<String, Any>?>> = emptyList(),
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val occurrenceId: String? = null
 ) {
     fun toMap(): Map<String, Any?> = question.toMap() + mapOf(
         "identifier" to identifier,
@@ -178,7 +224,7 @@ data class Answer(
         "resultKey" to resultKey,
         "concerns" to concerns.map { it.toMap() },
         "concernText" to concerns.joinToString(", ") { it.label },
-        "status" to status.name.lowercase().replace('_', '-'),
+        "status" to status.code(),
         "answered" to (status == AnswerStatus.ANSWERED),
         "noneFound" to (status == AnswerStatus.NONE_FOUND),
         "empty" to (status == AnswerStatus.EMPTY),
@@ -192,6 +238,7 @@ data class Answer(
         "displayRows" to displayRows,
         "limit" to limit,
         "truncated" to truncated,
-        "repeated" to repeated
+        "repeated" to repeated,
+        "occurrenceId" to occurrenceId
     )
 }

@@ -1,10 +1,10 @@
 template	sections	markdown	html
-https://example.com/acme/deliverable-templates#ApplicationLandscapePage	applications=15,integrations=6,techDependencies=14	missing layout	ok
-https://example.com/acme/deliverable-templates#ArtifactCatalogHome	artifactCounts=0,viewpoints=0	missing layout	ok
-https://example.com/acme/deliverable-templates#CapabilityHeatMapPage	capabilities=9,gapsAndInitiatives=3	missing layout	ok
-https://example.com/acme/deliverable-templates#DataFlowMapPage	dataObjects=0,processingRegister=5	missing layout	ok
-https://example.com/acme/deliverable-templates#TechnologyRadarPage	technologies=0	missing layout	ok
-https://meta.linked.archi/4plus1/deliverable-templates#SoftwareArchitectureDocument	SAD-S1=text,SAD-S2=V0,SAD-S3=V0,SAD-S4=V0,SAD-S5=V0,SAD-S6=V0,SAD-S7=text	ok	ok
+https://example.com/acme/deliverable-templates#ApplicationLandscapePage	applications=15,integrations=6,techDependencies=14	ok	ok
+https://example.com/acme/deliverable-templates#ArtifactCatalogHome	artifactCounts=6,viewpoints=9	ok	ok
+https://example.com/acme/deliverable-templates#CapabilityHeatMapPage	capabilities=9,gapsAndInitiatives=3	ok	ok
+https://example.com/acme/deliverable-templates#DataFlowMapPage	dataObjects=8,processingRegister=5	ok	ok
+https://example.com/acme/deliverable-templates#TechnologyRadarPage	technologies=12	ok	ok
+https://meta.linked.archi/4plus1/deliverable-templates#SoftwareArchitectureDocument	SAD-S1=text,SAD-S2=V1,SAD-S3=V1,SAD-S4=V1,SAD-S5=V1,SAD-S6=V1,SAD-S7=text	ok	ok
 https://meta.linked.archi/archimate3/deliverable-templates#ArchitectureDefinitionDocument	businessOrganization=Q2,businessProcessCooperation=Q3,applicationCooperation=Q4,technologyInfrastructure=Q2,crossLayerOverview=Q2,implementationDeployment=Q1,roadmap=Q1,quality=Q6	ok	ok
 https://meta.linked.archi/archimate3/deliverable-templates#ArchitecturePrinciplesDocument	principles=Q2,strategy=Q3	ok	undeclared
 https://meta.linked.archi/archimate3/deliverable-templates#ArchitectureRequirementsSpec	stakeholders=Q2,goals=Q1,requirements=Q2	ok	undeclared
@@ -14,29 +14,29 @@ https://meta.linked.archi/archimate4/deliverable-templates#ArchitecturePrinciple
 https://meta.linked.archi/archimate4/deliverable-templates#ArchitectureRequirementsSpec	stakeholders=Q2,goals=Q1,requirements=Q2	ok	undeclared
 https://meta.linked.archi/archimate4/deliverable-templates#ChangeImpactAssessment	impact=Q2,views=Q1,migration=Q1	ok	undeclared
 https://meta.linked.archi/backstage/deliverable-templates#OrganizationStructureDocument	groupHierarchy=4,groupMembership=2,accountability=6	ok	ok
-https://meta.linked.archi/backstage/deliverable-templates#ServiceCatalogDocument	serviceCatalog=18,ownershipMatrix=9,apiDependencies=6,lifecyclePortfolio=11	missing lifecyclePortfolio	ok
-https://meta.linked.archi/backstage/deliverable-templates#SystemArchitectureDocument	domainOverview=7,systemDependencies=12,apiLandscape=6,componentComposition=1	missing componentComposition	ok
-https://meta.linked.archi/bpmn/deliverable-templates#ProcessDocumentation	processFlows=0,collaborations=0,conversations=0	ok	ok
-https://meta.linked.archi/c4/deliverable-templates#ComponentDesignDocument	containerContext=0,components=0,dynamicBehavior=0	ok	undeclared
-https://meta.linked.archi/c4/deliverable-templates#SystemOverviewDocument	systemContext=0,containers=0,deployment=0	ok	ok
+https://meta.linked.archi/backstage/deliverable-templates#ServiceCatalogDocument	serviceCatalog=18,ownershipMatrix=9,apiDependencies=6,lifecyclePortfolio=11	ok	ok
+https://meta.linked.archi/backstage/deliverable-templates#SystemArchitectureDocument	domainOverview=7,systemDependencies=12,apiLandscape=6,componentComposition=1	ok	ok
+https://meta.linked.archi/bpmn/deliverable-templates#ProcessDocumentation	processFlows=1,collaborations=1,conversations=1	ok	ok
+https://meta.linked.archi/c4/deliverable-templates#ComponentDesignDocument	containerContext=2,components=1,dynamicBehavior=2	ok	undeclared
+https://meta.linked.archi/c4/deliverable-templates#SystemOverviewDocument	systemContext=2,containers=1,deployment=1	ok	ok
 https://meta.linked.archi/core-deliverable-templates#ArchitectureOverviewDocument	landscape=Q2,stakeholders=V0,components=Q2,dependencies=Q1,standardsCompliance=Q3	ok	ok
 https://meta.linked.archi/core-deliverable-templates#ChangeImpactAssessment	impact=Q3,dependencyAssessment=Q1,gapAnalysis=Q1,migrationRoadmap=V0	ok	undeclared
 https://meta.linked.archi/core-deliverable-templates#SolutionDesignDocument	solutionContext=Q1,processDesign=V0,interfaceDesign=V0,deploymentDesign=V0,architectureDecisions=V0	ok	ok
-https://meta.linked.archi/eaonapage/deliverable-templates#ArchitecturePrinciplesDocument	AP-S1=text,AP-S2=text,AP-S3=V0	legacy	legacy
-https://meta.linked.archi/eaonapage/deliverable-templates#ArchitectureStrategy	AS-S1=V0,AS-S2=V0,AS-S3=V0,AS-S4=V0	legacy	legacy
-https://meta.linked.archi/eaonapage/deliverable-templates#RoadmapDocument	RM-S1=V0,RM-S2=V0,RM-S3=V0,RM-S4=text	legacy	legacy
-https://meta.linked.archi/eaonapage/deliverable-templates#SolutionBrief	SB-S1=text,SB-S2=V0,SB-S3=text	legacy	legacy
-https://meta.linked.archi/eaonapage/deliverable-templates#SolutionDesignDocument	SD-S1=text,SD-S2=V0,SD-S3=V0,SD-S4=V0,SD-S5=V0,SD-S6=V0	legacy	legacy
-https://meta.linked.archi/eaonapage/deliverable-templates#SolutionOverviewDocument	SO-S1=text,SO-S2=V0,SO-S3=V0,SO-S4=V0,SO-S5=text	legacy	legacy
-https://meta.linked.archi/eaonapage/deliverable-templates#TechnologyReferenceModelDocument	TRM-S1=V0,TRM-S2=V0,TRM-S3=V0	legacy	legacy
-https://meta.linked.archi/eaonapage/deliverable-templates#TechnologyStrategy	TS-S1=V0,TS-S2=V0,TS-S3=V0,TS-S4=V0	legacy	legacy
-https://meta.linked.archi/edgy/deliverable-templates#CapabilityMapDocument	0	no sections	no sections
-https://meta.linked.archi/edgy/deliverable-templates#CustomerJourneyDocument	0	no sections	no sections
-https://meta.linked.archi/edgy/deliverable-templates#EnterpriseDesignOverview	0	no sections	no sections
-https://meta.linked.archi/edgy/deliverable-templates#IdentityDocument	0	no sections	no sections
-https://meta.linked.archi/edgy/deliverable-templates#OrganisationDesignDocument	0	no sections	no sections
-https://meta.linked.archi/edgy/deliverable-templates#ProductPortfolioDocument	0	no sections	no sections
-https://meta.linked.archi/edgy/deliverable-templates#ServiceBlueprintDocument	0	no sections	no sections
+https://meta.linked.archi/eaonapage/deliverable-templates#ArchitecturePrinciplesDocument	AP-S1=text,AP-S2=text,AP-S3=V1	legacy	legacy
+https://meta.linked.archi/eaonapage/deliverable-templates#ArchitectureStrategy	AS-S1=V1,AS-S2=V1,AS-S3=V1,AS-S4=V1	legacy	legacy
+https://meta.linked.archi/eaonapage/deliverable-templates#RoadmapDocument	RM-S1=V1,RM-S2=V1,RM-S3=V1,RM-S4=text	legacy	legacy
+https://meta.linked.archi/eaonapage/deliverable-templates#SolutionBrief	SB-S1=text,SB-S2=V1,SB-S3=text	legacy	legacy
+https://meta.linked.archi/eaonapage/deliverable-templates#SolutionDesignDocument	SD-S1=text,SD-S2=V1,SD-S3=V1,SD-S4=V1,SD-S5=V1,SD-S6=V1	legacy	legacy
+https://meta.linked.archi/eaonapage/deliverable-templates#SolutionOverviewDocument	SO-S1=text,SO-S2=V1,SO-S3=V1,SO-S4=V1,SO-S5=text	legacy	legacy
+https://meta.linked.archi/eaonapage/deliverable-templates#TechnologyReferenceModelDocument	TRM-S1=V1,TRM-S2=V1,TRM-S3=V1	legacy	legacy
+https://meta.linked.archi/eaonapage/deliverable-templates#TechnologyStrategy	TS-S1=V1,TS-S2=V1,TS-S3=V1,TS-S4=V1	legacy	legacy
+https://meta.linked.archi/edgy/deliverable-templates#CapabilityMapDocument	capabilityMap=V1	ok	undeclared
+https://meta.linked.archi/edgy/deliverable-templates#CustomerJourneyDocument	journeyMap=V1	ok	undeclared
+https://meta.linked.archi/edgy/deliverable-templates#EnterpriseDesignOverview	fullEnterpriseMap=V1	ok	undeclared
+https://meta.linked.archi/edgy/deliverable-templates#IdentityDocument	identityMap=V1	ok	undeclared
+https://meta.linked.archi/edgy/deliverable-templates#OrganisationDesignDocument	organisationMap=V0	ok	undeclared
+https://meta.linked.archi/edgy/deliverable-templates#ProductPortfolioDocument	productMap=V1	ok	undeclared
+https://meta.linked.archi/edgy/deliverable-templates#ServiceBlueprintDocument	experienceMap=V0	ok	undeclared
 https://meta.linked.archi/examples/cloudplatform/deliverable-templates#DeploymentGuide	clusters=1,containers=5	ok	undeclared
 https://meta.linked.archi/examples/cloudplatform/deliverable-templates#ServiceCatalog	services=5,eventDependencies=6,deployments=5	ok	undeclared
 https://meta.linked.archi/leanix/deliverable-templates#ApplicationPortfolioReport	applicationPortfolio=5,technologyLandscape=7,interfaceMap=1	ok	ok
@@ -46,4 +46,4 @@ https://meta.linked.archi/togaf/deliverable-templates#ArchitectureRequirementsSp
 https://meta.linked.archi/togaf/deliverable-templates#ArchitectureRoadmap	workPackages=2,transitionArchitectures=0,capabilities=0	ok	undeclared
 https://meta.linked.archi/togaf/deliverable-templates#ArchitectureVisionDocument	stakeholders=3,valueChain=0,solutionConcept=4	ok	ok
 https://meta.linked.archi/togaf/deliverable-templates#ImplementationGovernanceModel	deliverables=0,contractsMeasures=0	ok	undeclared
-https://meta.linked.archi/zachman/deliverable-templates#ArtifactCoverageReport	ACR-S1=0,ACR-S2=0,ACR-S3=0,ACR-S4=1,ACR-S5=0	ok	ok
+https://meta.linked.archi/zachman/deliverable-templates#ArtifactCoverageReport	ACR-S1=36,ACR-S2=35,ACR-S3=1,ACR-S4=1,ACR-S5=6	ok	ok

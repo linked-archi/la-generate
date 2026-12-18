@@ -71,7 +71,9 @@ class GoldenTest {
             listOf(language.example) + language.documents(), format = "html"
         )
         assertTrue(run.text.startsWith("<!DOCTYPE html>"))
-        assertTrue("<h2>Appendix. Quality of this Description</h2>" in run.text)
+        assertTrue("<h2 id=\"quality-title\">Appendix. Quality of this Description</h2>" in run.text)
+        // Explicit files carry no recorded occurrences, so nothing cites one.
+        assertTrue("data-occurrence-id" !in run.text && "class=\"evidence\"" !in run.text)
         assertTrue("<p class=\"found\">1 found (Violation) &mdash; Quality.</p>" in run.text)
     }
 }

@@ -1,0 +1,43 @@
+@prefix ex: <https://example.org/retail/> .
+@prefix arch: <https://meta.linked.archi/core#> .
+@prefix am4: <https://meta.linked.archi/archimate4/onto#> .
+@prefix mm: <https://meta.linked.archi/archimate4/metamodel#> .
+@prefix vp: <https://meta.linked.archi/archimate4/viewpoints#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+ex:graph {
+  ex:model a arch:Model ; skos:prefLabel "Retail"@en ;
+    arch:modelConformsToMetamodel mm:ArchiMate4 .
+  ex:checkout a am4:WorkPackage ; arch:inModel ex:model ; skos:prefLabel "Checkout"@en .
+  ex:returns a am4:WorkPackage ; arch:inModel ex:model ; skos:prefLabel "Returns"@en .
+
+  ex:c1-change a arch:Catalog, arch:View ; arch:inModel ex:model ; skos:prefLabel "Checkout design changes"@en .
+  ex:c2-change a arch:Catalog, arch:View ; arch:inModel ex:model ; skos:prefLabel "Checkout rollout changes"@en .
+  ex:c2-context a arch:Catalog, arch:View ; arch:inModel ex:model ; skos:prefLabel "Rollout context"@en .
+  ex:r1-change a arch:Catalog, arch:View ; arch:inModel ex:model ; skos:prefLabel "Returns changes"@en .
+  ex:r1-context a arch:Catalog, arch:View ; arch:inModel ex:model ; skos:prefLabel "Returns context"@en .
+
+  ex:c1-view a arch:Diagram, arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Checkout design"@en ; arch:viewConformsToViewpoint vp:LayeredViewpoint .
+  ex:c2-view a arch:Diagram, arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Checkout rollout"@en ; arch:viewConformsToViewpoint vp:LayeredViewpoint .
+  ex:r1-view a arch:Diagram, arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Returns design"@en ; arch:viewConformsToViewpoint vp:LayeredViewpoint .
+
+  ex:shop a am4:ApplicationComponent ; skos:prefLabel "Shop"@en ; arch:inModel ex:model ;
+    arch:inView ex:c1-change, ex:c1-view, ex:c2-context, ex:c2-view .
+  ex:receipts a am4:ApplicationComponent ; skos:prefLabel "Receipts"@en ; arch:inModel ex:model ;
+    arch:inView ex:c2-change, ex:c2-view .
+  ex:refunds a am4:ApplicationComponent ; skos:prefLabel "Refunds"@en ; arch:inModel ex:model ;
+    arch:inView ex:r1-change, ex:r1-view .
+  ex:payment a am4:Service ; skos:prefLabel "Payment API"@en ; arch:inModel ex:model ;
+    arch:inView ex:c1-change, ex:c1-view, ex:r1-context, ex:r1-view ;
+    am4:serves ex:shop, ex:refunds ; am4:qualifiedServing ex:to-shop, ex:to-refunds .
+  ex:to-shop a am4:Serving ; arch:inModel ex:model ; skos:prefLabel "Serves Shop"@en ;
+    arch:inView ex:c1-change, ex:c1-view ; arch:source ex:payment ; arch:target ex:shop ;
+    rdf:reifies <<( ex:payment am4:serves ex:shop )>> .
+  ex:to-refunds a am4:Serving ; arch:inModel ex:model ; skos:prefLabel "Serves Refunds"@en ;
+    arch:inView ex:r1-change, ex:r1-view ; arch:source ex:payment ; arch:target ex:refunds ;
+    rdf:reifies <<( ex:payment am4:serves ex:refunds )>> .
+}

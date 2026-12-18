@@ -11,10 +11,13 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.util.concurrent.Callable
 import kotlin.system.exitProcess
 
+/** The release this build belongs to. Issued documents name it. */
+internal const val VERSION = "0.2.0"
+
 @Command(
     name = "la-generate",
     mixinStandardHelpOptions = true,
-    version = ["0.2.0"],
+    version = [VERSION],
     description = ["Generate architecture deliverables from the Linked.Archi knowledge graph."]
 )
 class GenerateCommand : Callable<Int> {
@@ -59,9 +62,9 @@ class GenerateCommand : Callable<Int> {
         names = ["--param"],
         description = ["A value the deliverable is produced for, as name=IRI: --param focus=https://... Repeatable."]
     )
-    var param: MutableMap<String, String> = linkedMapOf()
+    var param: MutableList<String> = mutableListOf()
 
-    @Option(names = ["--params"], description = ["Query parameters as JSON: {\"project\":\"...\",\"viewIri\":\"...\"}. Substituted as \$project, \$viewIri in SPARQL queries."])
+    @Option(names = ["--params"], description = ["JSON object of bindings for \$name variables in section queries."])
     var paramsJson: String? = null
 
     @Option(names = ["--templates-dir"], description = ["Local root for arch:templateResource layouts"])
@@ -106,7 +109,7 @@ class GenerateCommand : Callable<Int> {
             }
 
             // 3. Execute section queries and ask section questions
-            val params = ContextAssembler.parseParams(paramsJson) + param
+            val params = ContextAssembler.parseParams(paramsJson, param)
             val assembly = ContextAssembler.assemble(template, sources, metaJson, params, sectionFilter, debug)
             val context = assembly.context
             if (debug) println("[debug] Context assembled: ${context.sections.size} sections with data")
@@ -120,7 +123,8 @@ class GenerateCommand : Callable<Int> {
             val documents = formats.associateWith { fmt ->
                 RendererPipeline.render(template, context, fmt, templatesDir, hbsFile, debug, templateFile)
             }
-            publish(documents)
+            publishFiles(documents.mapKeys { (fmt, _) -> resolveOutput(fmt) })
+            for (fmt in documents.keys) println("Generated [$fmt]: ${resolveOutput(fmt).absolutePath}")
             println("  Total time: ${System.currentTimeMillis() - startTime}ms")
             return 0
         } catch (e: UnsupportedDeliverable) {
@@ -160,29 +164,6 @@ class GenerateCommand : Callable<Int> {
         return TemplateLoader.load(sources, iri, debug)
     }
 
-    /** Stage in the destination directory so each replacement is atomic on the same filesystem. */
-    private fun publish(documents: Map<String, String>) {
-        val staged = linkedMapOf<Path, Path>()
-        try {
-            for ((fmt, text) in documents) {
-                val destination = resolveOutput(fmt).toPath().toAbsolutePath()
-                require(!Files.exists(destination) || Files.isRegularFile(destination)) {
-                    "Output must be a regular file: $destination"
-                }
-                Files.createDirectories(destination.parent)
-                val temporary = Files.createTempFile(destination.parent, ".la-generate-", ".tmp")
-                staged[destination] = temporary
-                Files.writeString(temporary, text)
-            }
-            for ((destination, temporary) in staged) {
-                Files.move(temporary, destination, ATOMIC_MOVE, REPLACE_EXISTING)
-            }
-        } finally {
-            staged.values.forEach(Files::deleteIfExists)
-        }
-        for (fmt in documents.keys) println("Generated [$fmt]: ${resolveOutput(fmt).absolutePath}")
-    }
-
     private fun resolveOutput(fmt: String): File {
         if (output != null && format != "all") return output!!
         val dir = outputDir ?: File(".")
@@ -197,6 +178,90 @@ class GenerateCommand : Callable<Int> {
     }
 }
 
+/** Stage in the destination directory so each replacement is atomic on the same filesystem. */
+internal fun publishFiles(documents: Map<File, String>) {
+    val staged = linkedMapOf<Path, Path>()
+    try {
+        for ((file, text) in documents) {
+            val destination = file.toPath().toAbsolutePath()
+            require(!Files.exists(destination) || Files.isRegularFile(destination)) {
+                "Output must be a regular file: $destination"
+            }
+            Files.createDirectories(destination.parent)
+            val temporary = Files.createTempFile(destination.parent, ".la-generate-", ".tmp")
+            staged[destination] = temporary
+            Files.writeString(temporary, text)
+        }
+        checkCancellation()
+        for ((destination, temporary) in staged) {
+            adoptPermissions(temporary, destination)
+            Files.move(temporary, destination, ATOMIC_MOVE, REPLACE_EXISTING)
+        }
+    } finally {
+        staged.values.forEach(Files::deleteIfExists)
+    }
+}
+
 fun main(args: Array<String>) {
-    exitProcess(CommandLine(GenerateCommand()).execute(*args))
+    exitProcess(cli(GenerationWorker()).execute(*args))
+}
+
+internal fun cli(worker: GenerationWorker? = null): CommandLine = CommandLine(GenerateCommand())
+    .addSubcommand("list", CatalogueCommand(false))
+    .addSubcommand("inspect", CatalogueCommand(true))
+    .addSubcommand("generate", DocumentCommand(worker))
+    .addSubcommand("render", RenderCommand(worker))
+    .also { it.parameterExceptionHandler = OtherCommand(it.parameterExceptionHandler) }
+
+/**
+ * The tool is called in two ways: with explicit files or an endpoint, or with a command that
+ * reads one model and the verified assets, or a result saved from one. An option of one is
+ * unknown to the others. After the parser's own message, say where the option belongs or what
+ * replaces it.
+ */
+private class OtherCommand(private val parser: CommandLine.IParameterExceptionHandler) : CommandLine.IParameterExceptionHandler {
+    private val ofCommands = setOf("--model", "--scope-file", "--project", "--cycle", "--whole-model",
+        "--assets", "--manifest", "--allow-partial", "--json")
+    private val ofRender = setOf("--result", "--sha256")
+    private val saved = setOf("--template", "--section", "--param", "--meta")
+    private val render = "is an option of la-generate render. Name the command first: " +
+        "la-generate render --result FILE --format html --output FILE"
+    private val model = "Name one model with --model. Its metamodel and questions come from the verified assets, or from your own with --assets."
+    private val template = "Name the template with --template. It is found through the metamodel the model conforms to, or the one --manifest names."
+    private val layout = "The layout is the one the template declares in the verified assets, or the bundled one. Supply your own assets with --assets."
+    private val replaced = mapOf(
+        "--data" to model, "--data-files" to model, "--template-file" to template, "--template-id" to template,
+        "--hbs" to layout, "--templates-dir" to layout,
+        "--params" to "Supply each input as --param name=IRI.",
+        "--output-dir" to "Write one format for each run with --format and --output.",
+        "--endpoint" to "This command reads local files only. To query an endpoint, call la-generate without a command.")
+
+    override fun handleParseException(ex: CommandLine.ParameterException, args: Array<String>): Int {
+        val code = parser.handleParseException(ex, args)
+        val unknown = (ex as? CommandLine.UnmatchedArgumentException)?.unmatched.orEmpty().map { it.substringBefore('=') }
+        val cli = ex.commandLine
+        val hint = if (cli.parent == null) {
+            unknown.firstNotNullOfOrNull { option ->
+                when (option) {
+                    in ofRender -> "$option $render"
+                    in ofCommands -> "$option is an option of la-generate list, inspect and generate. Name the command first: " +
+                        "la-generate generate --model FILE --template NAME --output FILE"
+                    else -> null
+                }
+            }
+        } else if (cli.commandName == "render") {
+            // What a result records cannot be chosen again when it is written.
+            unknown.firstOrNull { it in ofCommands || it in saved || it in replaced }?.let {
+                "$it is not an option of la-generate render. The saved result fixes the model, the selection, " +
+                    "the template and the metadata. Give --result, --format and --output."
+            }
+        } else {
+            unknown.firstNotNullOfOrNull { option ->
+                replaced[option]?.let { "$option is not an option of la-generate ${cli.commandName}. $it" }
+                    ?: "$option $render".takeIf { option in ofRender }
+            }
+        }
+        hint?.let(cli.err::println)
+        return code
+    }
 }

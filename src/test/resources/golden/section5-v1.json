@@ -1,0 +1,265 @@
+{
+  "state" : "complete",
+  "format" : "json",
+  "section" : 5,
+  "inspection" : {
+    "model" : "https://example.org/retail/model",
+    "modelDigest" : "b9305d7edaf3c80a041daea9caf8b56e54f487609327d66fcd84cc6c6c8663a1",
+    "manifests" : [ "https://meta.linked.archi/archimate4/metamodel#ArchiMate4" ],
+    "explicitManifest" : false,
+    "bindings" : {
+      "model" : "https://example.org/retail/model"
+    },
+    "scope" : {
+      "wholeModel" : false,
+      "selected" : {
+        "project" : "https://example.org/retail/returns",
+        "cycle" : "https://example.org/retail/r1",
+        "owner" : "Returns architect",
+        "approver" : "Returns steward",
+        "changeCatalog" : "https://example.org/retail/r1-change",
+        "contextCatalog" : "https://example.org/retail/r1-context",
+        "change" : [ "https://example.org/retail/refunds", "https://example.org/retail/to-refunds" ],
+        "context" : [ "https://example.org/retail/payment" ],
+        "views" : [ "https://example.org/retail/r1-view" ],
+        "membershipHash" : "e978edf20673613b393bc6595974fdbf036838aac0d0bdedebbdac495703c8da",
+        "evidenceHash" : "e43e3084360f84c501f78249287842a0931b740553ff81e2e9fa59d76848c1ca",
+        "changeCount" : 2,
+        "contextCount" : 1,
+        "viewCount" : 1
+      },
+      "choices" : [ ],
+      "overlaps" : [ ],
+      "indexDigest" : "bd24cb99ffb414f4ca60320ba2b27f1c78c58361f20d24560aa95083aeffd51b"
+    },
+    "templates" : [ {
+      "iri" : "https://meta.linked.archi/archimate4/deliverable-templates#ArchitectureDefinitionDocument",
+      "label" : "Architecture Definition Document",
+      "metamodels" : [ "https://meta.linked.archi/archimate4/metamodel#ArchiMate4" ],
+      "source" : "modelingLanguages/archimate/4.0/archimate4-deliverable-templates.ttl",
+      "purposes" : [ "https://meta.linked.archi/core-viewpoints#Designing", "https://meta.linked.archi/core-viewpoints#Informing" ],
+      "stakeholders" : [ "https://meta.linked.archi/archimate4/viewpoints#ApplicationArchitect", "https://meta.linked.archi/archimate4/viewpoints#DomainArchitect", "https://meta.linked.archi/archimate4/viewpoints#EnterpriseArchitect", "https://meta.linked.archi/archimate4/viewpoints#InfrastructureArchitect", "https://meta.linked.archi/archimate4/viewpoints#ProcessArchitect" ],
+      "declaredFormats" : [ "https://meta.linked.archi/core-deliverable-templates#HTMLFormat", "https://meta.linked.archi/core-deliverable-templates#MarkdownFormat", "https://meta.linked.archi/core-deliverable-templates#PDFFormat" ],
+      "formats" : [ "markdown", "html" ],
+      "layout" : null,
+      "parameters" : [ {
+        "variable" : "model",
+        "name" : "model",
+        "optional" : false,
+        "description" : "The model the document is produced from. Pre-bound into every question that declares ?model.",
+        "order" : 1,
+        "nodeKind" : null,
+        "requiredClass" : "https://meta.linked.archi/core#Model",
+        "datatype" : null
+      } ],
+      "sections" : [ {
+        "order" : 5,
+        "title" : "5. Cross-Domain Overview",
+        "key" : "crossDomainOverview",
+        "viewpoint" : "https://meta.linked.archi/archimate4/viewpoints#LayeredViewpoint",
+        "concerns" : [ "https://meta.linked.archi/archimate4/viewpoints#Consistency", "https://meta.linked.archi/archimate4/viewpoints#ImpactOfChange", "https://meta.linked.archi/archimate4/viewpoints#ReductionOfComplexity" ],
+        "questions" : [ "https://meta.linked.archi/archimate4/questions#elements-by-domain", "https://meta.linked.archi/archimate4/questions#cross-domain-relationships" ],
+        "queryDigest" : null
+      } ],
+      "evidence" : [ {
+        "viewpoint" : "https://meta.linked.archi/archimate4/viewpoints#LayeredViewpoint",
+        "defined" : true,
+        "views" : [ "https://example.org/retail/r1-view" ]
+      } ],
+      "gaps" : [ ],
+      "unavailableQuestions" : [ ],
+      "readiness" : "ready"
+    } ],
+    "inventory" : "fe62b2ca19ec0445fb75e195497e29c75853c2d852895450b17b71a065207ab3",
+    "revisions" : {
+      "meta-archimate" : "f0babab6455a444f855c49809dddc05610a027b6",
+      "meta-backstage" : "26561dc3e1cc88d4c2db500d68c299e5405d184d",
+      "meta-basic" : "4f1be6ffb6878b37a1caa3a2036e4af919b3a5a2",
+      "meta-bmc" : "b557cdfb82fe078bc02b457e345c2ad614b504ce",
+      "meta-bpmn" : "ea9fa887e59de40e2311d332484922a4c9f31fda",
+      "meta-c4" : "0ab44fa18b9fba436fb0009a4e004a2e14bf802c",
+      "meta-core" : "fc692089210acd09cdcdb35b33b1fe3cb416c594",
+      "meta-edgy" : "b6303f0b284e5c7526138572f22edb9ce40e88ac",
+      "meta-extensions" : "2d4ef46bc987e8089db72b9ddef74e3594350d6e",
+      "meta-frameworks" : "761f46b50c79a2b330b759a55dd096603f64420f",
+      "meta-index" : "fcc6f1596e24f41689d3170f0e6b679763720091",
+      "meta-leanix" : "9b9436c0a91932d0f0f11830f8b11b1108da1744",
+      "meta-standards" : "7b114817547ed454ebf2985eb722da878c286cfb",
+      "meta-togaf" : "d22a4ca9e18cc6e2bc0e6ae355561af72cbd8651",
+      "meta-uml" : "127b2e8fdc818b1a19ccaf2273843049cd0c41c9"
+    },
+    "assets" : {
+      "core/core-deliverable-templates.ttl" : "32c64f9246f51926ae9a2c82615cc7c0b3798aee24fb0b1ddf7a29da3b0792e5",
+      "core/core-onto.ttl" : "b99dd7b40092b8bf34c4b941b3a92ab5d58e1af21903b6e5935473645d841d3a",
+      "core/core-questions.ttl" : "6cf4e9a703285001c0b48c42502836d888a45b4db8fc61aa3cb5e297059506be",
+      "core/core-viewpoints.ttl" : "f8fbfe5147a5bc036b645c7074ea76d85eaca7cf8d4781a14766e5d492eb28df",
+      "modelingLanguages/archimate/3.2/archimate3.2-deliverable-templates.ttl" : "7ecd8811c91efdbf4a25a9ddc2321af0f4262e71e8b40e786742f2d8a5a11a6b",
+      "modelingLanguages/archimate/3.2/archimate3.2-metamodel.ttl" : "a73a297e56677d8d7faa299b2bb1982a54457487529982d50992205997dbd10c",
+      "modelingLanguages/archimate/3.2/archimate3.2-onto.ttl" : "13d8657ce92310e306ceb6af2f4afd8433aa59b972e5a6a13328b88b02d0f2bf",
+      "modelingLanguages/archimate/3.2/archimate3.2-questions.ttl" : "8a1fe0894d12ccf0287deed7b9c7eec952541cc2f7ab45374543e8d0455e0b52",
+      "modelingLanguages/archimate/3.2/archimate3.2-reference-data.ttl" : "7d02c728cc75caddfbb45a7209451019fe6731aa89ac0125dc8f2aad149f4070",
+      "modelingLanguages/archimate/3.2/archimate3.2-tax.ttl" : "fe7bbcf49cc8038a66b940fbe98ab0daf67669148cffeb33703f48cfadf61f6e",
+      "modelingLanguages/archimate/3.2/archimate3.2-viewpoints.ttl" : "8a1b1cb3da36f8d486b12ae3ea965c2731460e084d82dba8cf5ed4784fe2b762",
+      "modelingLanguages/archimate/4.0/archimate4-deliverable-templates.ttl" : "7600060c137985a8959ee6fc55f903efd9b0eca396634a6a453b664f5ee85df9",
+      "modelingLanguages/archimate/4.0/archimate4-metamodel.ttl" : "18e94474c1330d5a368b9fc894cb8a40ac995c7b0925f73860eaf2e7ded83d01",
+      "modelingLanguages/archimate/4.0/archimate4-onto.ttl" : "43b91f9a87f2914e9b9e29d7d9173e3fd0aa2bdbc50e47a9df85daad871478e3",
+      "modelingLanguages/archimate/4.0/archimate4-questions.ttl" : "c2fb4e48f39ea38fb08cb30627ec00f09e039f57fbbf2cb674e723903d0694d7",
+      "modelingLanguages/archimate/4.0/archimate4-reference-data.ttl" : "62666f96cde1488d5cf5b4d470aae02d4bee30abd4243556c10cbda267c82ef7",
+      "modelingLanguages/archimate/4.0/archimate4-tax.ttl" : "1c1397b077e2cc593814126fdd5b2052a369c0b45caa432fe5adebfdbc721ab9",
+      "modelingLanguages/archimate/4.0/archimate4-viewpoints.ttl" : "496f41254df2c156ec26b86f7da2685b0db1d26176aa21b762ca4ca996b99884"
+    },
+    "version" : 1
+  },
+  "context" : {
+    "meta" : {
+      "title" : "Architecture Definition Document",
+      "description" : "The primary ArchiMate 4.0 deliverable documenting the target architecture\nacross business, application, and technology domains, and answering for each domain the\nconcerns its viewpoint frames.",
+      "date" : "2026-12-16",
+      "version" : "1.0",
+      "status" : "Complete",
+      "parameters" : [ {
+        "iri" : "https://example.org/retail/model",
+        "label" : "Retail",
+        "curie" : "https://example.org/retail/model",
+        "name" : "model",
+        "variable" : "model"
+      } ],
+      "model" : {
+        "iri" : "https://example.org/retail/model",
+        "label" : "Retail",
+        "curie" : "https://example.org/retail/model"
+      },
+      "author" : "Review team",
+      "review" : true
+    },
+    "sections" : [ {
+      "order" : 5,
+      "title" : "5. Cross-Domain Overview",
+      "description" : "How do the domains connect, and where would a change propagate across them?",
+      "resultKey" : "crossDomainOverview",
+      "renderer" : null
+    } ],
+    "data" : { },
+    "answers" : {
+      "crossDomainOverview" : {
+        "viewpoint" : {
+          "iri" : "https://meta.linked.archi/archimate4/viewpoints#LayeredViewpoint",
+          "label" : "Layered Viewpoint",
+          "curie" : "https://meta.linked.archi/archimate4/viewpoints#LayeredViewpoint"
+        },
+        "concerns" : [ {
+          "iri" : "https://meta.linked.archi/archimate4/viewpoints#Consistency",
+          "label" : "Consistency",
+          "curie" : "https://meta.linked.archi/archimate4/viewpoints#Consistency"
+        }, {
+          "iri" : "https://meta.linked.archi/archimate4/viewpoints#ImpactOfChange",
+          "label" : "Impact of change",
+          "curie" : "https://meta.linked.archi/archimate4/viewpoints#ImpactOfChange"
+        }, {
+          "iri" : "https://meta.linked.archi/archimate4/viewpoints#ReductionOfComplexity",
+          "label" : "Reduction of complexity",
+          "curie" : "https://meta.linked.archi/archimate4/viewpoints#ReductionOfComplexity"
+        } ],
+        "views" : [ {
+          "view" : {
+            "iri" : "https://example.org/retail/r1-view",
+            "label" : "Returns design",
+            "curie" : "https://example.org/retail/r1-view"
+          },
+          "image" : null,
+          "elements" : [ {
+            "iri" : "https://example.org/retail/payment",
+            "label" : "Payment API",
+            "curie" : "https://example.org/retail/payment"
+          }, {
+            "iri" : "https://example.org/retail/refunds",
+            "label" : "Refunds",
+            "curie" : "https://example.org/retail/refunds"
+          } ],
+          "relationshipCount" : 1
+        } ],
+        "questions" : [ {
+          "question" : {
+            "iri" : "https://meta.linked.archi/archimate4/questions#elements-by-domain",
+            "label" : "How is the model spread over the ArchiMate domains?",
+            "curie" : "https://meta.linked.archi/archimate4/questions#elements-by-domain"
+          },
+          "identifier" : "notation/archimate4/elements-by-domain",
+          "description" : "Elements counted by ArchiMate 4.0 domain, read from the domain classes their types specialize, so specializations count where they belong.",
+          "answers" : "One row per domain, with the number of elements in it.",
+          "doesNotProve" : "Balance. Behaviour of the common domain (process, function, service, event, role …) is counted under am4:CommonDomainElement, because ArchiMate 4.0 gives it no domain of its own.",
+          "severity" : null,
+          "resultKey" : "domains",
+          "concerns" : [ {
+            "iri" : "https://meta.linked.archi/archimate4/viewpoints#ReductionOfComplexity",
+            "label" : "Reduction of complexity",
+            "curie" : "https://meta.linked.archi/archimate4/viewpoints#ReductionOfComplexity"
+          } ],
+          "status" : "answered",
+          "reason" : null,
+          "columns" : [ "domain", "elements" ],
+          "rows" : [ [ "am4:ApplicationDomainElement", "1" ], [ "am4:CommonDomainElement", "1" ] ],
+          "displayColumns" : [ "Domain", "Elements" ],
+          "displayRows" : [ [ "ApplicationDomainElement", "1" ], [ "CommonDomainElement", "1" ] ],
+          "limit" : null,
+          "truncated" : false,
+          "repeated" : false,
+          "terms" : [ [ {
+            "type" : "iri",
+            "value" : "https://meta.linked.archi/archimate4/onto#ApplicationDomainElement"
+          }, {
+            "type" : "literal",
+            "value" : "1",
+            "datatype" : "http://www.w3.org/2001/XMLSchema#integer"
+          } ], [ {
+            "type" : "iri",
+            "value" : "https://meta.linked.archi/archimate4/onto#CommonDomainElement"
+          }, {
+            "type" : "literal",
+            "value" : "1",
+            "datatype" : "http://www.w3.org/2001/XMLSchema#integer"
+          } ] ],
+          "isFinding" : false
+        }, {
+          "question" : {
+            "iri" : "https://meta.linked.archi/archimate4/questions#cross-domain-relationships",
+            "label" : "Which relationships cross domains, and of which kind?",
+            "curie" : "https://meta.linked.archi/archimate4/questions#cross-domain-relationships"
+          },
+          "identifier" : "notation/archimate4/cross-domain-relationships",
+          "description" : "Relationships whose ends are in different ArchiMate 4.0 domains, read from their direct triples and counted by pair of domains and relationship type. The domains are read from the domain classes, not from type names.",
+          "answers" : "One row per source domain, relationship type and target domain, with the number of pairs of elements so related.",
+          "doesNotProve" : "Coupling. Relationships touching elements of the common domain are not counted: ArchiMate 4.0 assigns those no domain, so whether they cross one is undefined.",
+          "severity" : null,
+          "resultKey" : "crossings",
+          "concerns" : [ {
+            "iri" : "https://meta.linked.archi/archimate4/viewpoints#Consistency",
+            "label" : "Consistency",
+            "curie" : "https://meta.linked.archi/archimate4/viewpoints#Consistency"
+          }, {
+            "iri" : "https://meta.linked.archi/archimate4/viewpoints#ImpactOfChange",
+            "label" : "Impact of change",
+            "curie" : "https://meta.linked.archi/archimate4/viewpoints#ImpactOfChange"
+          } ],
+          "status" : "empty",
+          "reason" : null,
+          "columns" : [ "sourceDomain", "relationshipType", "targetDomain", "relationships" ],
+          "rows" : [ ],
+          "displayColumns" : [ "Source domain", "Relationship type", "Target domain", "Relationships" ],
+          "displayRows" : [ ],
+          "limit" : null,
+          "truncated" : false,
+          "repeated" : false,
+          "terms" : [ ],
+          "isFinding" : false
+        } ]
+      }
+    },
+    "queryColumns" : { },
+    "queryTerms" : { }
+  },
+  "version" : 1,
+  "policy" : "review-v1",
+  "unavailable" : 0,
+  "questions" : 2
+}

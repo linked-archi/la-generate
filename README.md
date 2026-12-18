@@ -1,6 +1,6 @@
 # la-generate — Linked.Archi Deliverable Generator
 
-Generate Markdown and HTML architecture documents from RDF. A template describes
+Generate Markdown, HTML and structured JSON from an RDF architecture model. A template describes
 the sections in reading order. Each section can ask model questions, run an inline
 SPARQL query, list the views for a viewpoint or present a narrative. Handlebars
 layouts turn the results into a document.
@@ -28,6 +28,73 @@ listed with the elements each shows, also in a section that asks no question.
 
 ## Quick Start
 
+With an extracted distribution ZIP and Java 25 on PATH, run the following
+in the distribution directory. It contains the offline assets, the review
+example, the documentation and the JSON schema. The example produces one complete section.
+
+```bash
+base=https://example.org/retail
+bin/la-generate generate --model examples/reviews/architecture.trig \
+  --scope-file examples/reviews/scopes.json --project "$base/returns" \
+  --cycle "$base/r1" --template ArchitectureDefinitionDocument \
+  --section 5 --format html --output returns-section5.html
+```
+
+Build the ZIP from source with `./gradlew distZip`. It appears in `build/distributions/`.
+
+## Documentation
+
+The documentation is in [`docs/`](docs/index.md), and in the distribution ZIP.
+
+| To | Read |
+|---|---|
+| Install the tool | [Install](docs/install.md) |
+| Produce a document from the bundled example | [Your first document](docs/first-document.md) |
+| See which documents a model supports | [Find a template](docs/guide/templates.md) |
+| Generate from a model: sections, inputs, formats, drafts | [Generate a document](docs/guide/generate.md) |
+| Issue a document for one project of a shared model | [Review one project](docs/guide/reviews.md) |
+| Understand the block at the top of a document | [Read an issued document](docs/guide/issued-document.md) |
+| Save the answers and write them as Markdown or HTML later | [Keep the result and write it again](docs/guide/saved-results.md) |
+| Call it from a script or a CI job, also on Windows | [Run it in a pipeline](docs/guide/automation.md) |
+| Read a model of another metamodel | [Use another metamodel](docs/guide/other-metamodels.md) |
+| Write a template or a layout | [Deliverables that ask questions](docs/authoring/questions.md), [Section queries and layouts](docs/authoring/layouts.md) |
+| Call it with explicit files or an endpoint, and move to the model commands | [Explicit files or an endpoint](docs/authoring/explicit-files.md) |
+| Look up an option | [Commands and options](docs/reference/commands.md) |
+| Look up a template, a diagnostic, an exit code or a limit | [Templates and formats](docs/reference/templates.md), [Readiness, diagnostics and exit codes](docs/reference/diagnostics.md), [Limits](docs/reference/limits.md) |
+| Read the structured result from another tool | [The JSON result](docs/reference/result.md) |
+
+## Build and Test
+
+Install JDK 25 for RDF4J 6.1 and set `JAVA_HOME` and PATH to use it. The Gradle
+wrapper uses an installed JDK. `checkJar`, `checkDistribution` and `checkDocs` also need
+Python 3 on PATH.
+
+```bash
+./gradlew test shadowJar checkJar checkDistribution checkDocs
+java -jar build/libs/la-generate-0.2.0-all.jar --help
+```
+
+`test` checks the bundled fixture hashes and compares generated Core and ArchiMate
+documents to the Markdown in `src/test/resources/golden/`. `checkJar` exercises
+Turtle, TriG, N-Triples and N-Quads through the distribution JAR, inspects all three
+reviews offline and checks complete, partial, failed and unsupported runs and
+the complete Returns review against
+`src/test/resources/golden/run-status.json`. It then writes the saved excerpt as
+Markdown and HTML with `render`.
+
+`checkDistribution` unpacks the ZIP under a long path with a space in it and runs 21
+requests through its launcher with Java alone: documents of the whole model and of a
+review in each format, a draft, an excerpt and its rendering, refusals, names outside
+ASCII and a request in an argument file. It records each exit status and digest in
+`build/reports/distribution.json`. The workflow runs the same check on Linux, macOS and
+Windows and holds every document to the bytes written where the ZIP was built:
+
+```bash
+python3 ci/check_distribution.py la-generate-0.2.0.zip --expect distribution.json
+```
+
+### From a checkout, with explicit files
+
 With JDK 25 on PATH and `JAVA_HOME` set, run the following from the checkout.
 The example uses bundled ArchiMate 4.0 test data and writes
 `ArchitectureDefinitionDocument.md` and `ArchitectureDefinitionDocument.html`
@@ -52,239 +119,27 @@ Use the corresponding metamodel, viewpoints and question sets for its language a
 version. To run `ChangeImpactAssessment`, choose `--format markdown` and supply
 `--param focus=IRI`. Add `--param from=IRI --param to=IRI` for a plateau comparison.
 
-## CLI
+### Build the documentation
 
-| Option | Description |
-|--------|-------------|
-| `--template-file` | RDF file containing `arch:DeliverableTemplate` definitions |
-| `--template-id` | Local name of the template (without namespace) |
-| `--template` | Full template IRI (alternative to `--template-id`) |
-| `--data` | An RDF file: the model, its metamodel, the question sets. Turtle, TriG, N-Quads or N-Triples. Repeatable |
-| `--data-files` | Comma-separated RDF files, as `--data` |
-| `--endpoint` | SPARQL endpoint holding the data (the files then only supply definitions) |
-| `--param` | A value the deliverable is produced for, `name=IRI`. Repeatable |
-| `--params` | JSON values for `$name` placeholders in section queries |
-| `--hbs` | Explicit Handlebars layout for one format |
-| `--templates-dir` | Local root for layouts referenced by the template |
-| `--format` | `markdown` (default), `html`, `all`, or `d3` for the interactive HTML demo |
-| `--output`, `-o` | Output file path |
-| `--output-dir` | Output directory (for `--format all`) |
-| `--meta` | JSON metadata: `{"author":"...","date":"...","status":"..."}` |
-| `--section` | Generate only this section number |
-| `--debug` | Verbose output, including every query as sent |
-
-### Formats and results
-
-`--format all` writes the declared subset of Markdown and HTML to `--output-dir`.
-It reports skipped formats and fails if there is no supported declaration. Older
-templates without format declarations accept a single format with a warning.
-An explicit `--hbs` filename ending in `.html.hbs` or `-html.hbs` selects HTML when
-`--format` is omitted. The D3 demo requires only inline query sections and an
-HTML-capable template. Standalone Mermaid, PlantUML, D2 and PDF exports are unsupported.
-
-| Exit code | Meaning |
-|---|---|
-| 0 | Documents written. Check any questions reported as “not asked” and their reasons. |
-| 1 | Invalid input, missing parameter, failed query, invalid layout or output error |
-| 2 | Invalid CLI usage |
-| 4 | Unsupported format or template without sections |
-
-Queries and rendering must succeed for all selected formats before output is written.
-Each file is replaced atomically. Separate replacements can still fail independently
-if the filesystem becomes unavailable.
-
-## Deliverables That Ask Questions
-
-### What is read
-
-Local files are read as **one graph**: every triple goes into the default graph,
-whatever named graph a TriG or N-Quads file puts it in, so a triple written into
-several graphs is there once. That is the reading the questions are written for —
-the model and its metamodel together, as meta's question check runs them. The
-template file is read on its own, so its triples never reach a section query.
-
-### Parameters
-
-Each `arch:templateParameter` binds the variable named by its `sh:path`'s local name
-(`arch:focus` binds `?focus`). A value is given with `--param name=IRI` and must
-occur in the data. A required parameter without a value stops the run, except
-`?model`: when the data holds exactly one `arch:Model`, that is the model. When no
-element is `arch:inModel` the model, the questions restricted to it are reported as
-not asked rather than answered "none found" — a model that states its members with
-`dcterms:isPartOf` needs converting again.
-
-### Asking
-
-For each question a section asks, in list order:
-
-1. its parameters are bound — `?viewpoint` with the section's `arch:sectionViewpoint`,
-   the rest with the template's values — as `VALUES ?var { <iri> }` at the start of
-   the outermost WHERE group, exactly as la-gram, linked-archi-query and meta's
-   question check send it;
-2. a question that declares `arch:ModelAndMetamodelDataset` is probed for the
-   ontologies it names (`arch:requiresMetamodel`), the viewpoint catalogue and the
-   relationship classes it reads, as linked-archi-query probes. Without them it would
-   answer wrongly rather than fail, so it is reported as not asked, naming the Turtle
-   to load;
-3. it runs with `LIMIT` one more than its `arch:defaultLimit`, so a cut-off answer
-   says so.
-
-A required parameter left without a value, or a question in none of the loaded
-question sets, is likewise reported as not asked.
-
-### Layouts
-
-The bundled Markdown and HTML layouts (`questions.hbs` and `questions-html.hbs`)
-show the question, its answer or the reason it could not be asked, and the limits of
-the evidence. Later occurrences of the same question omit the repeated description.
-See [layout lookup](#layout-lookup) for per-template layouts.
-
-A layout of your own reads the context described in meta's Deliverable Generator
-Spec. In short, each entry of `sections` carries `viewpoint`, `concerns`, `views`
-and `questions`; each question carries `label`, `description`, `answers`,
-`doesNotProve`, `isFinding`, `severity`, `status` (`answered`, `none-found`, `empty`,
-`not-asked`), `reason`, the raw `columns` and `rows`, and `displayColumns` and
-`displayRows` — the rows as a reader sees them: an IRI by its label, a label column
-folded into its IRI's, a relationship without a name by its type. A section is also
-under its `arch:sectionResultKey`, and each question under its own `arch:resultKey`.
-
-## Section Queries
-
-A section with `arch:sectionQuery` puts its rows under `arch:sectionResultKey`.
-The ordered `sections` list also exposes `queryColumns` and `queryRows`. Without an
-explicit key, the loader uses the section IRI's local name or `section` followed by
-its order for an anonymous section. Section orders and keys must be unique.
-
-### Layout lookup
-
-1. An explicit `--hbs` takes precedence. Its suffix must agree with the selected format.
-2. For a matching `arch:templateResource` such as `templates/my-document.md.hbs`,
-   the generator resolves that exact path under `--templates-dir` or beside the template
-   RDF file. The supplied directory may itself be `templates/`. A missing declared
-   file or a path outside the root fails the run.
-3. For the other format, `--templates-dir` can supply a companion layout such as
-   `my-document-html.hbs`. Otherwise the generator uses the bundled ordered layout.
-   A single-section excerpt uses the ordered layout unless `--hbs` is explicit.
-
-Custom layouts must access `sections` or every selected result key. This catches
-missing datasets but cannot establish that each cell appeared in the output.
-HTML documents must start with an HTML doctype or an `<html>` tag.
-
-### Context Structure
-
-```json
-{
-  "meta": { "title": "...", "date": "...", "author": "...", "status": "...", "version": "..." },
-  "sections": [ { "order": 1, "title": "...", "description": "...", "resultKey": "..." } ],
-  "businessOrganization": [ { "label": "...", "type": "...", "assignedTo": "..." } ],
-  "crossLayerOverview": [ { "sourceLabel": "...", "relType": "...", "targetLabel": "..." } ]
-}
-```
-
-### Available Helpers
-
-| Helper | Usage | Output |
-|--------|-------|--------|
-| `short-type` | `{{short-type this.type}}` | `BusinessActor` (strips namespace) |
-| `mermaid-id` | `{{mermaid-id this.label}}` | `Customer_Relations` (safe ID) |
-| `json` | `{{json this}}` | JSON serialization |
-| `md-row` / `md-rule` | `{{{md-row displayColumns}}}` | A Markdown table row, cells escaped / its rule |
-| `md-text` | `{{{md-text description}}}` | Text on one line |
-| `plural` | `{{plural elementCount "element"}}` | `3 elements` |
-
-### Example: Section as Relationship Matrix
-
-```handlebars
-{{#if crossLayerOverview}}
-<table>
-<thead><tr><th>Source</th><th>Relationship</th><th>Target</th></tr></thead>
-<tbody>
-{{#each crossLayerOverview}}
-<tr><td>{{this.sourceLabel}}</td><td>{{this.relType}}</td><td>{{this.targetLabel}}</td></tr>
-{{/each}}
-</tbody></table>
-{{/if}}
-```
-
-### Example: Section as Mermaid Diagram
-
-```handlebars
-<pre class="mermaid">
-graph TD
-{{#each crossLayerOverview}}
-    {{mermaid-id this.sourceLabel}} -->|{{this.relType}}| {{mermaid-id this.targetLabel}}
-{{/each}}
-</pre>
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-<script>mermaid.initialize({startOnLoad:true})</script>
-```
-
-### Parameterized Queries
-
-Any `$key` in a section query is substituted from `--params` (or `--param`): values
-starting with `http://` or `https://` as IRIs (`<value>`), others as string literals.
-`$viewpoint` is injected from the section's `arch:sectionViewpoint`.
+The pages in `docs/` are built with MkDocs Material into `build/docs-site/`. The versions are
+pinned in `requirements-docs.txt`.
 
 ```bash
-la-generate \
-  --template-file templates.ttl \
-  --template-id ProjectArchitectureDocument \
-  --data model.ttl \
-  --hbs templates/project-doc.html.hbs \
-  --params '{"project":"https://example.org/project/migration-2026"}' \
-  --output out/migration-2026-architecture.html
+python3 -m venv build/docs-venv
+build/docs-venv/bin/python -m pip install -r requirements-docs.txt
+build/docs-venv/bin/mkdocs build --strict
+build/docs-venv/bin/mkdocs serve
 ```
 
-```sparql
-SELECT ?viewLabel WHERE {
-  ?view a arch:View ;
-        dcterms:isPartOf $project ;
-        arch:viewConformsToViewpoint $viewpoint ;
-        skos:prefLabel ?viewLabel .
-}
-```
+`./gradlew checkDocs` holds the pages to the installed distribution. The help text in
+`docs/reference/commands.md` has to be what each command prints. Every `bash` block of the pages
+listed in `ci/check_docs.py` is run, in order, in a copy of the distribution's examples: write an
+example there so that it runs from the distribution directory, and fence one that is only an
+illustration as `sh`. Links between pages have to name a file.
 
-The `project` example filters only queries that use `$project`. Tags, views and
-named graphs do not isolate projects or review cycles. When one model contains
-multiple projects, check each query and its results before issuing a document.
-
-## Project Structure
-
-```
-src/main/kotlin/archi/linked/generate/
-  Main.kt              — CLI (Picocli)
-  Model.kt             — Templates, sections, answers, the rendering context
-  TemplateLoader.kt    — Loads arch:DeliverableTemplate: sections, sectionAsks in order, parameters
-  Questions.kt         — Reads model questions; builds the query sent; metamodel probes
-  ContextAssembler.kt  — Resolves parameters, asks questions, runs section queries
-  Labels.kt            — Names resources: labels, compact IRIs
-  GraphSource.kt       — RDF4J: local files read as one graph, or a SPARQL endpoint
-  RendererPipeline.kt  — Format checks, layout resolution and rendering
-
-src/main/resources/
-  templates/questions.hbs, questions-html.hbs — ordered section layouts
-  templates/*.hbs      — bundled layouts for section-query templates
-  d3-interactive.html  — Built-in D3 force graph template
-
-src/test/resources/
-  meta/                — pinned Meta inputs for local tests
-  golden/              — each ArchiMate and core template, generated from meta's questions examples
-```
-
-## Build and Test
-
-Install JDK 25 for RDF4J 6.1 and set `JAVA_HOME` and PATH to use it. The Gradle
-wrapper uses an installed JDK. `checkJar` also needs Python 3 on PATH.
-
-```bash
-./gradlew test shadowJar checkJar
-java -jar build/libs/la-generate-0.2.0-all.jar --help
-```
-
-`test` checks the bundled fixture hashes and compares generated Core and ArchiMate
-documents to the Markdown in `src/test/resources/golden/`. `checkJar` exercises
-Turtle, TriG, N-Triples and N-Quads through the distribution JAR, and verifies that
-an unsupported PDF request preserves existing output.
+The Documentation workflow builds the site for every change and publishes it from `main` once
+GitHub Pages is enabled for the repository. The site loads nothing from another host: no web
+fonts, no `repo_url`.
 
 ### Check the full catalogue
 
@@ -295,9 +150,17 @@ Use Git and Python 3.12 or later. These commands fetch the revisions in
 work="$(mktemp -d)"
 python3 -m venv "$work/venv"
 py="$work/venv/bin/python"
-"$py" -m pip install pyoxigraph==0.5.13
+"$py" -m pip install pyoxigraph==0.5.13 jsonschema==4.25.1
+./gradlew checkJar
+"$py" ci/check_schema.py
 "$py" ci/prepare_meta.py "$work/stage"
 ./gradlew qualifyMeta -Pmeta="$work/stage/tree"
+./gradlew installDist
+build/install/la-generate/bin/la-generate list --assets "$work/stage" \
+  --model "$work/stage/tree/examples/custom-metamodel/example-model.ttl"
+build/install/la-generate/bin/la-generate generate --assets "$work/stage" \
+  --model "$work/stage/tree/examples/custom-metamodel/example-model.ttl" \
+  --template ServiceCatalog --format markdown --output "$work/service-catalog.md"
 ```
 
 To use existing local Git objects, append `--local /path/to/parent` to the
@@ -309,6 +172,40 @@ The report records section keys, question counts (`Q`), view counts (`V`), inlin
 row counts and narrative sections. It checks both document formats and records
 known missing layouts, omitted datasets and sectionless templates. A passing run
 means the results match the reviewed catalogue. Some templates still have gaps.
+`build/reports/catalogue-cells.tsv` records projected columns, columns used by each
+layout and a digest of inline results. Compare it to `src/test/resources/catalogue-cells.tsv`.
+The Cloud Platform example lists two custom templates and three from Core.
+The Service Catalog has 5 services, 6 event dependencies and 5 deployment rows.
+The suite also compares Core and ArchiMate questions to the two pinned
+`*.expected.tsv` files. It checks 97 expected column sets.
+
+### Compare the published kernel
+
+After `qualifyMeta`, run the following with Node.js 24 and npm. These dependencies
+are only for verification. The CLI runs on Java alone.
+
+```bash
+npm --prefix ci/kernel ci --ignore-scripts --no-audit --no-fund
+npm --prefix ci/kernel test
+```
+
+The check uses the published `@linked.archi/kernel` 0.1.12 loader, question builder
+and store. It verifies shared asset hashes and the seven template identities for
+each ArchiMate version. The editor loader skips the template document, so the check
+reads all four individual references from the manifest graph and resolves them
+alongside the three Core templates in a separate store.
+
+`build/reports/question-cases.json` contains the JVM results for 134 distinct
+question and binding combinations. `build/reports/kernel-parity.tsv` records 536
+comparisons using named and merged graphs, with and without extra inferred types.
+The checks preserve duplicate rows and ignore row order and the order of outgoing
+links. The kernel returns lexical literal values. A second query against its quads
+in Oxigraph checks datatypes and language tags.
+
+The `emptyOutgoing` column counts one specific difference in the Core and ArchiMate 4
+`viewpoint-scope` questions. When no outgoing link exists, RDF4J returns an empty
+string and Oxigraph leaves the aggregate unbound. The comparison accepts this
+difference only for that column. Generated documents retain the original JVM values.
 
 ### Refresh the test inputs
 
@@ -328,15 +225,52 @@ changes separately and rerun the normal tests and catalogue check without update
 
 ### Input provenance
 
-The test fixtures preserve the [Core](https://github.com/linked-archi/meta-core/blob/main/LICENSE.md)
+The bundled assets and test fixtures preserve the [Core](https://github.com/linked-archi/meta-core/blob/main/LICENSE.md)
 and [ArchiMate](https://github.com/linked-archi/meta-archimate/blob/main/LICENSE.md)
 licence declarations, credits and rights notices in the Turtle files. The two
 question models come from [Meta's examples](https://github.com/linked-archi/meta-index/tree/main/site/examples).
 The exact revisions and checksums are in [the lock](gradle/meta.properties).
 The optional D3 demo fetches D3 v7 from `d3js.org` in the browser.
 
+## Project Structure
+
+```
+src/main/kotlin/archi/linked/generate/
+  Main.kt              — CLI (Picocli)
+  CatalogueCommand.kt  — list, inspect and generate
+  RenderCommand.kt     — render: a saved result written as a document
+  DocumentEngine.kt    — model-driven execution and document results
+  DocumentIds.kt       — shared version 1 request, section and occurrence hashes
+  DocumentReader.kt    — typed results, identities and displayed text from saved version 1 JSON
+  ResultTable.kt       — RDF terms and blank node scopes for a single result
+  ReviewDataset.kt     — restricted graph and question policy
+  ModelInput.kt        — model selection and conformance
+  MetaAssets.kt        — offline manifest and asset resolution
+  ReviewScopes.kt      — review membership, evidence and overlaps
+  Inspection.kt        — static checks and machine-readable report
+  Model.kt             — Templates, sections, answers, the rendering context
+  TemplateLoader.kt    — Loads arch:DeliverableTemplate: sections, sectionAsks in order, parameters
+  Questions.kt         — Reads model questions; builds the query sent; metamodel probes
+  ContextAssembler.kt  — Resolves parameters, asks questions, runs section queries
+  Labels.kt            — Names resources: labels, compact IRIs
+  GraphSource.kt       — RDF4J: local files read as one graph, or a SPARQL endpoint
+  RendererPipeline.kt  — Format checks, layout resolution and rendering
+
+src/main/resources/
+  templates/questions.hbs, questions-html.hbs — ordered section layouts
+  templates/*.hbs      — bundled layouts for section-query templates
+  d3-interactive.html  — Built-in D3 force graph template
+
+docs/                  — the documentation, built with MkDocs (mkdocs.yml)
+ci/                    — checks of the packaged JAR, the distribution, the schema and the documentation
+
+src/test/resources/
+  meta/                — pinned Meta inputs for local tests
+  golden/              — each ArchiMate and core template, generated from meta's questions examples
+```
+
 ## Licence
 
 The generator is available under the [Apache License 2.0](LICENSE).
-See [NOTICE](NOTICE) for attribution and the terms specific to the test assets.
+See [NOTICE](NOTICE) for attribution and the terms specific to the semantic assets.
 ArchiMate is a registered trademark of The Open Group in the United States and other countries.

@@ -25,19 +25,78 @@ jobs:
           python-version: '3.12'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Test and package
-        run: ./gradlew test shadowJar
-      - name: Check packaged RDF parsers and exports
-        run: ./gradlew checkJar
+        run: ./gradlew test shadowJar distZip
+      - name: Check the packaged catalogue, reviews, RDF parsers and exports
+        run: |
+          ./gradlew checkJar
+          python -m pip install jsonschema==4.25.1
+          python ci/check_schema.py
+      - name: Run the distribution through its launcher and hold the documentation to it
+        run: ./gradlew checkDistribution checkDocs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distribution
+          path: |
+            build/distributions/la-generate-*.zip
+            build/reports/distribution.json
+          if-no-files-found: error
       - name: Assemble pinned semantic assets
         run: |
           python -m pip install pyoxigraph==0.5.13
           python ci/prepare_meta.py "$RUNNER_TEMP/meta"
       - name: Verify the full catalogue
         run: ./gradlew qualifyMeta -Pmeta="$RUNNER_TEMP/meta/tree"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Compare questions and template discovery with the published kernel
+        run: |
+          npm --prefix ci/kernel ci --ignore-scripts --no-audit --no-fund
+          npm --prefix ci/kernel test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: verification
           path: |
             build/reports/catalogue.tsv
+            build/reports/catalogue-cells.tsv
+            build/reports/question-cases.json
+            build/reports/kernel-parity.tsv
             build/reports/tests/
+
+  # The ZIP that verify built, run with Java alone on each platform. Every document has to be
+  # the one written where the ZIP was built, byte for byte. A platform that differs keeps what it
+  # printed and wrote as an artifact.
+  distribution:
+    name: Distribution on ${{ matrix.os }}
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distribution
+          path: dist
+      - name: Run the ZIP through its launcher and compare what it writes
+        shell: bash
+        run: python ci/check_distribution.py dist/distributions/la-generate-*.zip --expect dist/reports/distribution.json --keep written
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: written-on-${{ matrix.os }}
+          path: written/

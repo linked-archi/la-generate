@@ -1,0 +1,26 @@
+# The six views that the Returns review lacks. Append to architecture.trig.
+# Each shows members of that review only, so its approver can add it to the cycle.
+# Nothing changes in the organisation or the hosting: those two views say so.
+@prefix ex: <https://example.org/retail/> .
+@prefix arch: <https://meta.linked.archi/core#> .
+@prefix vp: <https://meta.linked.archi/archimate4/viewpoints#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+ex:returns-evidence {
+  ex:r1-organization a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Returns organisation, no change"@en ; arch:viewConformsToViewpoint vp:OrganizationViewpoint .
+  ex:r1-cooperation a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Refund service use"@en ; arch:viewConformsToViewpoint vp:ProcessCooperationViewpoint .
+  ex:r1-applications a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Returns applications"@en ; arch:viewConformsToViewpoint vp:ApplicationStructureViewpoint .
+  ex:r1-technology a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Returns hosting, no change"@en ; arch:viewConformsToViewpoint vp:TechnologyViewpoint .
+  ex:r1-deployment a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Refunds deployment"@en ; arch:viewConformsToViewpoint vp:ImplementationAndDeploymentViewpoint .
+  ex:r1-migration a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Refunds delivery"@en ; arch:viewConformsToViewpoint vp:ImplementationAndMigrationViewpoint .
+
+  ex:refunds arch:inView ex:r1-applications, ex:r1-deployment, ex:r1-migration .
+  ex:payment arch:inView ex:r1-cooperation, ex:r1-applications .
+  ex:to-refunds arch:inView ex:r1-applications .
+}

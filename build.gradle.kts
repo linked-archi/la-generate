@@ -47,8 +47,13 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    inputs.dir("examples/reviews")
+    // Fork real workloads in the cancellation tests, including their test-only entry point.
+    doFirst { systemProperty("worker.test.classpath", classpath.asPath) }
     // -Pgolden.update=true rewrites the golden files instead of comparing with them.
     systemProperty("golden.update", (findProperty("golden.update") ?: "false").toString())
+    // Issued documents name the version in Main.kt. It has to be this one.
+    systemProperty("project.version", version.toString())
 }
 
 kotlin {
@@ -60,11 +65,44 @@ application {
     mainClass.set("archi.linked.generate.MainKt")
 }
 
+distributions {
+    main {
+        contents {
+            from("LICENSE", "NOTICE", "README.md", "CHANGELOG.md")
+            from("examples/reviews") { into("examples/reviews") }
+            // The documentation as Markdown, where the README's links expect it. The release
+            // notes page only includes CHANGELOG.md, which is at the root of the ZIP.
+            from("docs") {
+                into("docs")
+                include("**/*.md")
+                exclude("changelog.md")
+                includeEmptyDirs = false
+            }
+            from("src/main/resources/document-run.schema.json") { into("src/main/resources") }
+        }
+    }
+}
+
+tasks.startScripts {
+    // cmd.exe reads at most 8191 characters in one line. The generated script names every JAR
+    // with the installation path, which passes that length at a path of about 70 characters.
+    // Java expands the wildcard itself, and no class is in two of the JARs, so their order is free.
+    doLast {
+        val line = Regex("(?m)^set CLASSPATH=.*$")
+        val script = windowsScript.readText()
+        require(line.findAll(script).count() == 1) { "Expected one class path line in ${windowsScript.name}" }
+        windowsScript.writeText(line.replace(script, Regex.escapeReplacement("set CLASSPATH=%APP_HOME%\\lib\\*")))
+    }
+}
+
 tasks.withType<Jar>().configureEach {
     from(listOf("LICENSE", "NOTICE")) { into("META-INF/la-generate") }
 }
 
 tasks.shadowJar {
+    // Shadow updates the inherited manifest during execution. When packaging both
+    // variants, write the distribution's plain library JAR before those updates.
+    mustRunAfter(tasks.jar)
     archiveBaseName.set("la-generate")
     archiveClassifier.set("all")
     mergeServiceFiles()
@@ -73,14 +111,47 @@ tasks.shadowJar {
     // the first of a duplicate path unless told otherwise, so the jar could read TriG and not
     // Turtle; INCLUDE hands every copy to the merge.
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    // Keep every dependency's text under a single, unambiguous archive entry per path.
+    for (name in listOf(
+        "LICENSE", "LICENSE.txt", "NOTICE", "NOTICE.txt", "DEPENDENCIES",
+        "FastDoubleParser-LICENSE", "FastDoubleParser-ThirdParty-LICENSE", "Schubfach-LICENSE"
+    )) append("META-INF/$name", "\n\n")
+    for (name in listOf("base", "cache", "collect", "concurrent", "hash", "primitives")) {
+        append("META-INF/proguard/$name.pro", "\n")
+    }
+    failOnDuplicateEntries.set(true)
 }
 
 tasks.register<Exec>("checkJar") {
     group = "verification"
-    description = "Run the packaged generator with each RDF parser and verify output preservation."
+    description = "Verify packaged discovery, review selection, RDF parsers and output preservation."
     val jar = tasks.shadowJar.flatMap { it.archiveFile }
     dependsOn(tasks.shadowJar)
-    commandLine("python3", "ci/check_jar.py", jar.get().asFile)
+    val results = layout.buildDirectory.file("reports/cli-results.json")
+    commandLine("python3", "ci/check_jar.py", jar.get().asFile, results.get().asFile)
+}
+
+tasks.register<Exec>("checkDistribution") {
+    group = "verification"
+    description = "Run the distribution ZIP through its launcher and record what it writes."
+    val archive = tasks.distZip.flatMap { it.archiveFile }
+    dependsOn(tasks.distZip)
+    val outcomes = layout.buildDirectory.file("reports/distribution.json")
+    inputs.file(archive)
+    inputs.file("ci/check_distribution.py")
+    outputs.file(outcomes)
+    commandLine("python3", "ci/check_distribution.py", archive.get().asFile, "--write", outcomes.get().asFile)
+}
+
+tasks.register<Exec>("checkDocs") {
+    group = "verification"
+    description = "Hold the documentation to the installed distribution: help text, examples and links."
+    dependsOn(tasks.installDist)
+    val installed = layout.buildDirectory.dir("install/la-generate")
+    inputs.dir("docs")
+    inputs.files("README.md", "examples/reviews/README.md", "ci/check_docs.py")
+    inputs.dir(installed)
+    commandLine("python3", "ci/check_docs.py", installed.get().asFile)
 }
 
 // Resolve test inputs from a prepared, checksum-locked Meta tree.
@@ -108,6 +179,16 @@ val verifyMeta = tasks.register("verifyMeta") {
     }
 }
 
+// Make the same locked Core and ArchiMate documents available offline in both JARs.
+tasks.processResources {
+    dependsOn(verifyMeta)
+    from(metaLock) { into("catalogue") }
+    from(fixtureDir) {
+        include(fixtureNames.filterNot { it.startsWith("examples/") })
+        into("catalogue/tree")
+    }
+}
+
 tasks.test {
     dependsOn(verifyMeta)
     exclude("**/CatalogueTest.class")
@@ -127,6 +208,8 @@ tasks.register<Test>("qualifyMeta") {
     inputs.file(metaLock)
     val report = layout.buildDirectory.file("reports/catalogue.tsv")
     outputs.file(report)
+    outputs.file(layout.buildDirectory.file("reports/catalogue-cells.tsv"))
+    outputs.file(layout.buildDirectory.file("reports/question-cases.json"))
     systemProperty("catalogue.output", report.get().asFile)
     doFirst {
         val source = tree.get()

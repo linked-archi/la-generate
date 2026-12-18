@@ -6,3 +6,5 @@ build/
 *.iml
 out/
 .DS_Store
+/ci/kernel/node_modules/
+__pycache__/

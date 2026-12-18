@@ -1,0 +1,32 @@
+# Additional evidence for the whole-model example. Append to architecture.trig.
+# The project owners have not approved these views for any individual cycle.
+@prefix ex: <https://example.org/retail/> .
+@prefix arch: <https://meta.linked.archi/core#> .
+@prefix am4: <https://meta.linked.archi/archimate4/onto#> .
+@prefix vp: <https://meta.linked.archi/archimate4/viewpoints#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+ex:landscape {
+  ex:teams a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Retail teams"@en ; arch:viewConformsToViewpoint vp:OrganizationViewpoint .
+  ex:coordination a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Service coordination"@en ; arch:viewConformsToViewpoint vp:ProcessCooperationViewpoint .
+  ex:applications a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Customer applications"@en ; arch:viewConformsToViewpoint vp:ApplicationStructureViewpoint .
+  ex:infrastructure a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Hosting"@en ; arch:viewConformsToViewpoint vp:TechnologyViewpoint .
+  ex:deployment a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Deployed applications"@en ; arch:viewConformsToViewpoint vp:ImplementationAndDeploymentViewpoint .
+  ex:portfolio a arch:View ; arch:inModel ex:model ;
+    skos:prefLabel "Active projects"@en ; arch:viewConformsToViewpoint vp:ImplementationAndMigrationViewpoint .
+
+  ex:operations a am4:BusinessActor ; arch:inModel ex:model ;
+    skos:prefLabel "Retail operations"@en ; arch:inView ex:teams, ex:coordination .
+  ex:server a am4:Node ; arch:inModel ex:model ;
+    skos:prefLabel "Commerce host"@en ; arch:inView ex:infrastructure .
+  ex:shop arch:inView ex:coordination, ex:applications, ex:deployment .
+  ex:refunds arch:inView ex:coordination, ex:applications, ex:deployment .
+  ex:receipts arch:inView ex:applications .
+  ex:checkout arch:inView ex:portfolio .
+  ex:returns arch:inView ex:portfolio .
+}
