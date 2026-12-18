@@ -107,6 +107,9 @@
 
 ### Changed
 
+- On a POSIX system a document that replaces a file keeps that file's permissions, and a new
+  document gets those of any file created in its directory, as the `umask` gives them. Until now
+  every document was readable and writable by its owner only, whatever it replaced.
 - The Windows launcher gives Java the class path as `lib\*`. Naming every JAR passed
   the line length of `cmd.exe` when the distribution was unpacked under a path of
   about 70 characters or more.

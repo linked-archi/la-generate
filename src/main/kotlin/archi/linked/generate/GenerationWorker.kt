@@ -106,6 +106,7 @@ internal class GenerationWorker(
             synchronized(this) {
                 ensureRunning()
                 checkedStep("output", "Choose a writable destination supporting atomic replacement.") {
+                    adoptPermissions(document, target)
                     Files.move(document, target, ATOMIC_MOVE, REPLACE_EXISTING)
                 }
             }

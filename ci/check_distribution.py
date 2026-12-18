@@ -7,13 +7,16 @@ with --write, and on each other platform with --expect and the file that was wri
     python ci/check_distribution.py la-generate-0.2.0.zip --expect outcomes.json
 
 The ZIP is unpacked under a long path with a space in it. A directory that is already unpacked
-is used where it is.
+is used where it is. With --keep, what each request printed and wrote is copied into a directory,
+to read when a platform differs.
 """
 import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -48,10 +51,21 @@ def text(raw):
     return raw.decode("utf-8").replace("\r\n", "\n")
 
 
+def usual_mode(directory):
+    """The permissions that this process gives a file it creates in the directory."""
+    probe = directory / "probe"
+    probe.write_bytes(b"")
+    try:
+        return stat.S_IMODE(probe.stat().st_mode)
+    finally:
+        probe.unlink()
+
+
 class Distribution:
-    def __init__(self, root, work):
+    def __init__(self, root, work, keep=None):
         self.root = root
         self.work = work
+        self.keep = keep
         self.reviews = root / "examples" / "reviews"
         self.launcher = root / "bin" / ("la-generate.bat" if WINDOWS else "la-generate")
         self.requests = 0
@@ -79,17 +93,30 @@ class Distribution:
         done = self.run(arguments, file)
         self.expect(name, done, exit)
         self.outcomes[name] = {"exit": exit, "stdout": sha256(text(done.stdout).encode("utf-8"))}
+        if self.keep:
+            (self.keep / f"{name}.txt").write_text(text(done.stdout), encoding="utf-8", newline="\n")
         return text(done.stdout)
 
-    def document(self, name, command, arguments, suffix, exit=0, file=False, folder=None):
-        """Write one document and hold its receipt to the bytes that were written."""
+    def document(self, name, command, arguments, suffix, exit=0, file=False, folder=None, replaces=None):
+        """Write one document and hold its receipt to the bytes that were written. Where files have
+        permissions, a new document has those of any new file, and one that replaces a file with the
+        permissions [replaces] keeps them."""
         output = (folder or self.work) / f"{name}.{suffix}"
+        mode = None if WINDOWS else usual_mode(output.parent)
+        if replaces is not None and not WINDOWS:
+            output.write_text("earlier", encoding="utf-8")
+            output.chmod(replaces)
+            mode = replaces
         done = self.run([command, *arguments, "--output", output, "--json"], file)
         self.expect(name, done, exit)
         receipt = json.loads(text(done.stdout))
         written = output.read_bytes()
+        if self.keep:
+            shutil.copyfile(output, self.keep / output.name)
         if (receipt["sha256"], receipt["bytes"]) != (sha256(written), len(written)):
             raise SystemExit(f"{name}: the receipt does not describe the file")
+        if mode is not None and stat.S_IMODE(output.stat().st_mode) != mode:
+            raise SystemExit(f"{name}: permissions {stat.S_IMODE(output.stat().st_mode):o}, expected {mode:o}")
         if text(done.stderr).strip():
             raise SystemExit(f"{name}: unexpected text on the error stream\n{text(done.stderr)[:2000]}")
         self.outcomes[name] = {"exit": exit, "state": receipt["state"], "runId": receipt["runId"],
@@ -149,12 +176,13 @@ class Distribution:
         for fmt, suffix in formats.items():
             self.document(f"landscape-{fmt}", "generate", [*whole, "--format", fmt], suffix)
             self.document(f"returns-draft-{fmt}", "generate", [*draft, "--format", fmt, "--allow-partial"], suffix, exit=3)
-            self.document(f"returns-complete-{fmt}", "generate", [*complete, "--format", fmt], suffix)
+            self.document(f"returns-complete-{fmt}", "generate", [*complete, "--format", fmt], suffix, replaces=0o640)
 
         result, receipt = self.document("excerpt", "generate", [*draft, "--section", "5", "--format", "json"], "json")
         for fmt in ("markdown", "html"):
             _, rendered = self.document(f"excerpt-rendered-{fmt}", "render",
-                                        ["--result", result, "--sha256", receipt["sha256"], "--format", fmt], formats[fmt])
+                                        ["--result", result, "--sha256", receipt["sha256"], "--format", fmt], formats[fmt],
+                                        replaces=0o604)
             if rendered["runId"] != receipt["runId"]:
                 raise SystemExit("A rendered document carries the request of its result")
 
@@ -196,12 +224,16 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--write", type=Path, help="record the outcomes in this file")
     group.add_argument("--expect", type=Path, help="compare the outcomes with this file")
+    parser.add_argument("--keep", type=Path, help="copy what each request printed and wrote into this directory")
     options = parser.parse_args()
     source = options.distribution.resolve(strict=True)
+    keep = options.keep.resolve() if options.keep else None
+    if keep:
+        keep.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary).resolve()
         root = source if source.is_dir() else unpack(source, work)
-        outcomes = Distribution(root, work).check()
+        outcomes = Distribution(root, work, keep).check()
     if options.write:
         options.write.parent.mkdir(parents=True, exist_ok=True)
         options.write.write_text(json.dumps(outcomes, indent=2) + "\n", encoding="utf-8", newline="\n")

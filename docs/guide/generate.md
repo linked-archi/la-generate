@@ -104,12 +104,18 @@ Only a complete document, or a draft you asked for, replaces the file at `--outp
 failed run leaves an existing file as it was. The document is written beside the destination
 first, checked against its digest and then moved into place in one step.
 
-On a POSIX system the document is readable and writable by its owner only, whatever the file it
-replaces allowed. Change its mode before another account has to read it.
+On a POSIX system a document that replaces a file keeps that file's permissions. A new document
+gets the permissions of any file you create in that directory, so your `umask` decides who may
+read it. A review document is often not for everyone: to keep a new one to yourself, set the mask
+for that command.
 
 ```bash
-chmod a+r out/architecture.html
+(umask 077 && la-generate generate --model out/landscape.trig \
+  --template ArchitectureDefinitionDocument --output out/private.md)
+ls -l out/private.md
 ```
+
+While it is written, the document is readable by you alone.
 
 ## Next
 

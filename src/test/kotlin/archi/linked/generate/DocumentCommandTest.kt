@@ -253,6 +253,26 @@ class DocumentCommandTest {
         assertEquals(mapper.readTree(before)["inspection"]["scope"], mapper.readTree(after)["inspection"]["scope"])
     }
 
+    @Test fun `a document has the same bytes where the platform ends a line with a carriage return`() {
+        val java = java.nio.file.Path.of(System.getProperty("java.home"), "bin", "java").toString()
+        val other = GenerationWorker(processBuilder = {
+            ProcessBuilder(java, "-Dline.separator=\r\n", "-cp", System.getProperty("java.class.path"), WorkerMain::class.java.name)
+        })
+        fun issue(worker: GenerationWorker, format: String, output: File): ByteArray {
+            val code = cli(worker).setOut(PrintWriter(StringWriter())).setErr(PrintWriter(StringWriter())).execute(
+                "generate", "--model", source.path, *review("r1"), "--template", add, "--section", "5",
+                "--format", format, "--meta", """{"date":"2026-12-16"}""", "--output", output.path)
+            assertEquals(0, code, format)
+            return output.readBytes()
+        }
+        for (format in listOf("json", "markdown", "html")) {
+            val usual = issue(GenerationWorker(), format, dir.resolve("usual.$format"))
+            val written = issue(other, format, dir.resolve("other.$format"))
+            assertFalse('\r'.code.toByte() in written, format)
+            assertContentEquals(usual, written, format)
+        }
+    }
+
     @Test fun `cancellation preserves the previous document and cleans up temporary output`() {
         dest.writeText("previous")
         try {

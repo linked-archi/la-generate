@@ -66,7 +66,8 @@ jobs:
             build/reports/tests/
 
   # The ZIP that verify built, run with Java alone on each platform. Every document has to be
-  # the one written where the ZIP was built, byte for byte.
+  # the one written where the ZIP was built, byte for byte. A platform that differs keeps what it
+  # printed and wrote as an artifact.
   distribution:
     name: Distribution on ${{ matrix.os }}
     needs: verify
@@ -93,4 +94,9 @@ jobs:
           path: dist
       - name: Run the ZIP through its launcher and compare what it writes
         shell: bash
-        run: python ci/check_distribution.py dist/distributions/la-generate-*.zip --expect dist/reports/distribution.json
+        run: python ci/check_distribution.py dist/distributions/la-generate-*.zip --expect dist/reports/distribution.json --keep written
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: written-on-${{ matrix.os }}
+          path: written/

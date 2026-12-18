@@ -10,6 +10,9 @@ The same schema describes the reports of `list` and `inspect`, the receipts and 
 
 ## The file
 
+The file is UTF-8, indented, with a line feed at the end of each line on every platform. The same
+request gives the same bytes, and so the same SHA-256, on Linux, macOS and Windows.
+
 | Field | Holds |
 | --- | --- |
 | `version` | `1` |

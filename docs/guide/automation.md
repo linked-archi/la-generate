@@ -162,7 +162,6 @@ jobs:
             --template ArchitectureDefinitionDocument --format html \
             --meta "{\"date\":\"$(date -u +%F)\"}" \
             --output architecture.html --json > receipt.json
-          chmod a+r architecture.html
       - uses: actions/upload-artifact@v7
         with:
           name: architecture-document
@@ -176,8 +175,9 @@ The step fails when the document is refused, so a model that lost a view stops t
 
 ## Things to know
 
-- **Files are private.** On a POSIX system a document is written readable by its owner only.
-  `chmod` it before a web server or another account reads it.
+- **Who may read the file.** On a POSIX system a document keeps the permissions of the file it
+  replaces, and a new one gets what your `umask` gives any new file. Set the mask, or the
+  permissions of the directory, where a review document must stay private.
 - **Two processes.** `generate` and `render` run a second Java process with a heap of at most
   512 MiB. Count both when you run several at once. See the [limits](../reference/limits.md).
 - **Cancelling.** Ctrl+C, or a normal termination, stops the worker and removes its staging files.

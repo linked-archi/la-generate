@@ -181,7 +181,7 @@ internal class DocumentEngine(private val inspector: Inspector) {
     fun write(run: DocumentRun, writer: Writer) {
         checkCancellation()
         if (run.format == "json") {
-            json.writerWithDefaultPrettyPrinter().without(JsonGenerator.Feature.AUTO_CLOSE_TARGET)
+            json.documentWriter().without(JsonGenerator.Feature.AUTO_CLOSE_TARGET)
                 .writeValue(writer, run)
             writer.write("\n")
         } else {

@@ -193,7 +193,10 @@ internal fun publishFiles(documents: Map<File, String>) {
             Files.writeString(temporary, text)
         }
         checkCancellation()
-        for ((destination, temporary) in staged) Files.move(temporary, destination, ATOMIC_MOVE, REPLACE_EXISTING)
+        for ((destination, temporary) in staged) {
+            adoptPermissions(temporary, destination)
+            Files.move(temporary, destination, ATOMIC_MOVE, REPLACE_EXISTING)
+        }
     } finally {
         staged.values.forEach(Files::deleteIfExists)
     }
