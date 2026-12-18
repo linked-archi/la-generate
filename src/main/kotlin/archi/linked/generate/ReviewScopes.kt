@@ -20,9 +20,11 @@ internal data class Review(
     val membershipHash: String, val evidenceHash: String,
     @get:JsonIgnore val edges: List<ReviewEdge>
 ) {
-    val changeCount get() = change.size
-    val contextCount get() = context.size
-    val viewCount get() = views.size
+    // Stored, not computed: a JSON result lists its fields in the order of declaration, and the
+    // JVM gives no order to properties that have a getter alone.
+    val changeCount = change.size
+    val contextCount = context.size
+    val viewCount = views.size
 }
 
 internal data class ReviewEdge(
