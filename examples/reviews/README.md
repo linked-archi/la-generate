@@ -16,6 +16,7 @@ establish, completing the Returns review and maintaining the scope.
 | [landscape-views.trig](landscape-views.trig) | Six more views of the whole model. With them the Architecture Definition Document of the whole model is complete. They are approved for no cycle. |
 | [returns-views.trig](returns-views.trig) | The six views that the Returns review lacks, each showing members of that review only |
 | [scopes-returns-views.json](scopes-returns-views.json) | The index after the approver added those views to `r1`: the Returns review is complete |
+| [decisions.trig](decisions.trig) | A decision record of the Returns project. With it the model also follows the [Architecture Decisions extension](../../docs/guide/other-metamodels.md#the-architecture-decisions-extension). No catalogue of a review lists it. |
 
 | Project | Review | Changes | Read-only context | Evidence |
 |---|---|---|---|---|

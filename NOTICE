@@ -7,14 +7,16 @@ See LICENSE.
 
 Semantic assets and test data
 
-The Core and ArchiMate Turtle assets under src/test/resources/meta are
-published by Linked.Archi. The JAR bundles the Core and ArchiMate definition
-files under catalogue/. The source files include the creators, credits,
-licence declarations and rights notices. The Linked.Archi modelling work
-is available under Creative Commons Attribution 4.0 International.
+The Core, ArchiMate and Architecture Decisions Turtle assets under
+src/test/resources/meta are published by Linked.Archi. The JAR bundles the
+Core, ArchiMate and Architecture Decisions definition files under
+catalogue/. The source files include the creators, credits, licence
+declarations and rights notices. The Linked.Archi modelling work is
+available under Creative Commons Attribution 4.0 International.
 https://creativecommons.org/licenses/by/4.0/
 https://github.com/linked-archi/meta-core
 https://github.com/linked-archi/meta-archimate
+https://github.com/linked-archi/meta-extensions
 
 Definitions and scope notes quoted from the ArchiMate 4 Specification
 remain copyright 2012-2026 The Open Group. All rights reserved.

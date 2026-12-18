@@ -14,26 +14,44 @@ internal class MetaAssets private constructor(
     private val files: Map<String, String>,
     private val read: (String) -> ByteArray,
     val revisions: Map<String, String>,
-    val inventory: String
+    val inventory: String,
+    private val extensions: String?
 ) {
+    /** The files that the request depends on. Their digests are part of its identity. */
     val used = sortedMapOf<String, String>()
+    private val selected = mutableSetOf<String>()
 
     /** The digest this set registers for a file, read or not. */
     fun registered(path: String): String? = files[path]
 
-    private fun bytes(path: String): ByteArray {
+    /**
+     * For a file of a packaged extension that the model has not selected, the directory of that extension.
+     * Only its manifest is read then, to learn which metamodels it defines. Its files become inputs of a
+     * request when a model conforms to it, so the request of another model keeps its identity when the
+     * distribution holds one more extension. A stage names no directory of extensions: it is read whole.
+     */
+    private fun unselected(path: String): String? = path.substringBeforeLast('/').takeIf {
+        extensions != null && path.startsWith(extensions) && it !in selected
+    }
+
+    private fun verified(path: String): ByteArray {
         val hash = requireNotNull(files[path]) { "Unregistered dependency $path" }
         val bytes = read(path)
         require(bytes.sha256() == hash) { "Checksum mismatch for $path. Prepare the locked assets again." }
-        used[path] = hash
         return bytes
     }
 
-    private fun documents(suffix: String) = files.keys.asSequence().filter {
+    private fun bytes(path: String): ByteArray = verified(path).also { used[path] = files.getValue(path) }
+
+    private fun parse(path: String, bytes: ByteArray) =
+        bytes.inputStream().parseLocal("https://meta.linked.archi/$path", RDFFormat.TURTLE)
+
+    private fun paths(suffix: String) = files.keys.asSequence().filter {
         it.endsWith(suffix) && it.split('/').none { part -> part.startsWith(".") }
-    }.sorted().map { path ->
-        path to bytes(path).inputStream().parseLocal("https://meta.linked.archi/$path", RDFFormat.TURTLE)
-    }
+    }.sorted()
+
+    private fun documents(suffix: String) = paths(suffix).filter { unselected(it) == null }
+        .map { it to parse(it, bytes(it)) }
 
     fun layout(source: String, resource: String): Pair<String, String>? {
         require(resource.endsWith(".hbs") && !resource.startsWith('/') && ':' !in resource &&
@@ -54,9 +72,13 @@ internal class MetaAssets private constructor(
         val dependencies = mutableSetOf<IRI>()
         val resolved = mutableSetOf<IRI>()
         val available = mutableMapOf<IRI, Model>()
-        for ((_, doc) in documents("-metamodel.ttl")) {
+        val waiting = mutableMapOf<IRI, String>()
+        for (path in paths("-metamodel.ttl")) {
+            val extension = unselected(path)
+            val doc = parse(path, if (extension == null) bytes(path) else verified(path))
             for (id in doc.individuals("Metamodel")) {
                 require(available.put(id, doc) == null) { "Conflicting manifests for $id" }
+                if (extension != null) waiting[id] = path
             }
         }
         while (pending.isNotEmpty()) {
@@ -65,6 +87,10 @@ internal class MetaAssets private constructor(
             if (!resolved.add(id)) continue
             val doc = requireNotNull(available[id]) {
                 "Unknown metamodel $id. Check conformance and supply a compatible --assets stage."
+            }
+            waiting[id]?.let { path ->
+                used[path] = files.getValue(path)
+                selected.add(path.substringBeforeLast('/'))
             }
             graph.addAll(doc)
             facts.addAll(doc)
@@ -127,7 +153,7 @@ internal class MetaAssets private constructor(
             val revisions = entries("revision.")
             val inventory = pins.getProperty("inventory.sha256")
             val packaged = entries("fixture.").filterKeys { !it.startsWith("examples/") }
-            if (stage == null) return MetaAssets(packaged, { resource("tree/$it") }, revisions, inventory)
+            if (stage == null) return MetaAssets(packaged, { resource("tree/$it") }, revisions, inventory, "extensions/")
 
             val root = stage.toPath().toRealPath()
             fun read(relative: String): ByteArray {
@@ -140,7 +166,7 @@ internal class MetaAssets private constructor(
             val files = ObjectMapper().readTree(bytes).required("files").properties()
                 .filter { it.key.startsWith("tree/") }
                 .associate { it.key.removePrefix("tree/") to it.value.asText() } + entries("example.")
-            return MetaAssets(files, { read("tree/$it") }, revisions, inventory)
+            return MetaAssets(files, { read("tree/$it") }, revisions, inventory, null)
         }
     }
 }

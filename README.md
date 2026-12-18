@@ -228,8 +228,9 @@ changes separately and rerun the normal tests and catalogue check without update
 
 ### Input provenance
 
-The bundled assets and test fixtures preserve the [Core](https://github.com/linked-archi/meta-core/blob/main/LICENSE.md)
-and [ArchiMate](https://github.com/linked-archi/meta-archimate/blob/main/LICENSE.md)
+The bundled assets and test fixtures preserve the [Core](https://github.com/linked-archi/meta-core/blob/main/LICENSE.md),
+[ArchiMate](https://github.com/linked-archi/meta-archimate/blob/main/LICENSE.md) and
+[Architecture Decisions](https://github.com/linked-archi/meta-extensions/blob/main/LICENSE.md)
 licence declarations, credits and rights notices in the Turtle files. The two
 question models come from [Meta's examples](https://github.com/linked-archi/meta-index/tree/main/site/examples).
 The exact revisions and checksums are in [the lock](gradle/meta.properties).

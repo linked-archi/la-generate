@@ -15,6 +15,9 @@
 Two templates have the local name `ChangeImpactAssessment`. Give `--template` the full IRI of the
 one you mean, as `list` prints it.
 
+The [Architecture Decisions extension](../guide/other-metamodels.md#the-architecture-decisions-extension)
+has no templates of its own. A model that follows it has the templates of its language and of Core.
+
 A format that a template does not declare exits 4 and leaves an existing file as it was. No
 template produces PDF, slides or a standalone diagram, whether it declares them or not.
 

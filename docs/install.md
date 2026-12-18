@@ -56,7 +56,7 @@ The ZIP in `build/distributions/` is unpacked the same way.
 | Path | Holds |
 | --- | --- |
 | `bin/la-generate`, `bin/la-generate.bat` | The launchers for a POSIX shell and for Windows |
-| `lib/` | The generator and its libraries, with the Core and ArchiMate 3.2 and 4.0 definitions |
+| `lib/` | The generator and its libraries, with the definitions of Core, ArchiMate 3.2 and 4.0 and the Architecture Decisions extension |
 | `examples/reviews/` | A small retail model with three reviews, used throughout these pages |
 | `docs/` | These pages as Markdown |
 | `src/main/resources/document-run.schema.json` | The JSON Schema of the structured result |

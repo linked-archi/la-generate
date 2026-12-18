@@ -78,6 +78,10 @@ class RenderCommandTest {
         val returns = dir.resolve("returns.trig").apply {
             writeText(source.readText() + File("examples/reviews/returns-views.trig").readText())
         }
+        // A model that also conforms to the Architecture Decisions extension of the distribution.
+        val decisions = dir.resolve("decisions.trig").apply {
+            writeText(source.readText() + File("examples/reviews/decisions.trig").readText())
+        }
         class Case(val model: File, val template: String, val exit: Int, val formats: List<String>, vararg val options: String)
         val cases = listOf("c1", "c2", "r1").map { Case(source, add, 3, both, *review(it)) } + listOf(
             Case(whole, add, 0, both),
@@ -87,7 +91,9 @@ class RenderCommandTest {
             Case(marked, add, 3, both, *review("r1")),
             Case(whole, core + "ArchitectureOverviewDocument", 3, both, "--allow-partial"),
             Case(source, core + "ChangeImpactAssessment", 3, listOf("markdown"), "--scope-file", index.path,
-                "--whole-model", "--param", "focus=${base}payment", "--allow-partial"))
+                "--whole-model", "--param", "focus=${base}payment", "--allow-partial"),
+            Case(decisions, core + "ChangeImpactAssessment", 3, listOf("markdown"),
+                "--param", "focus=${base}refunds", "--allow-partial"))
         val request = Regex("Request (`|<code>)[a-f0-9]{64}")
         for (case in cases) {
             val result = generate(case.model, "json", *case.options, expected = case.exit, template = case.template)
