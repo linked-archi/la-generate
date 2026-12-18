@@ -5,6 +5,8 @@ import com.github.jknack.handlebars.Handlebars
 import com.github.jknack.handlebars.io.FileTemplateLoader
 import com.github.jknack.handlebars.io.ClassPathTemplateLoader
 import java.io.File
+import java.io.StringWriter
+import java.io.Writer
 
 /** Match declared formats and exact resources to the registered layouts. */
 object RendererPipeline {
@@ -15,10 +17,17 @@ object RendererPipeline {
         "html" to setOf(FORMATS + "HTMLFormat", "text/html")
     )
 
+    fun documentFormats(formats: Collection<String>): List<String> =
+        declarations.filterValues { names -> formats.isEmpty() || formats.any { it in names } }.keys.toList()
+
+    /** Static check for the catalogue's keyed layouts. Rendering also checks actual root accesses. */
+    fun omittedSections(layout: String, sections: List<TemplateSection>): List<TemplateSection> {
+        val keys = createHandlebars(null).compileInline(layout).collectReferenceParameters()
+        return if ("sections" in keys) emptyList() else sections.filterNot { it.resultKey in keys }
+    }
+
     fun formats(template: DeliverableTemplate, requested: String): List<String> {
-        val supported = declarations.filterValues { names ->
-            template.formats.isEmpty() || template.formats.any { it in names }
-        }.keys
+        val supported = documentFormats(template.formats)
         if (requested == "all") {
             if (template.formats.isEmpty()) throw UnsupportedDeliverable(
                 "No arch:templateHasFormat for ${template.label}. Choose markdown or html explicitly."
@@ -89,7 +98,8 @@ object RendererPipeline {
         templatesDir: File?,
         hbsFile: File?,
         debug: Boolean = false,
-        source: File? = null
+        source: File? = null,
+        verifiedLayout: String? = null
     ): String {
         require(format != "all") { "Render one output format at a time" }
         formats(template, format)
@@ -97,13 +107,27 @@ object RendererPipeline {
             require(hbsFile == null) { "D3 uses its own interactive HTML layout" }
             return renderD3Fallback(context)
         }
+        val writer = StringWriter()
+        writeLayout(template, context, format, templatesDir, hbsFile, debug, source, verifiedLayout, writer)
+        val rendered = writer.toString()
+        validateFormat(rendered, format)
+        return rendered
+    }
+
+    private fun writeLayout(
+        template: DeliverableTemplate, context: RenderContext, format: String, templatesDir: File?,
+        hbsFile: File?, debug: Boolean, source: File?, verifiedLayout: String?, writer: Writer
+    ) {
         // A fixed document layout can contain static headings for every section. For an
         // excerpt, only an explicit override may replace the ordered section layout.
         val file = resolveLayout(template, format, templatesDir, hbsFile, source)
             ?.takeIf { hbsFile != null || context.sections.size == template.sections.size }
         val name = file?.nameWithoutExtension ?: if (format == "html") "questions-html" else "questions"
         if (debug) println("[debug] Using layout: ${file ?: name}")
-        val compiled = createHandlebars(file?.parentFile).prettyPrint(file == null).compile(name)
+        // Standalone #each / #if lines would otherwise insert blank lines inside Markdown tables.
+        val handlebars = createHandlebars(file?.parentFile, format == "markdown" && "review" in context.meta)
+            .prettyPrint(file == null || format == "markdown")
+        val compiled = if (verifiedLayout != null) handlebars.compileInline(verifiedLayout) else handlebars.compile(name)
         val bindings = context.toHandlebarsContext()
         // Record actual root accesses, including dynamic lookups and empty datasets.
         val used = mutableSetOf<String>()
@@ -113,19 +137,90 @@ object RendererPipeline {
                 return bindings[key]
             }
         }
-        val rendered = compiled.apply(tracked)
-        require(rendered.isNotBlank()) { "Layout '$name' produced an empty document" }
-        val isHtml = rendered.trimStart().startsWith("<!DOCTYPE html", ignoreCase = true) ||
-            rendered.trimStart().startsWith("<html", ignoreCase = true)
-        require((format == "html") == isHtml) { "Layout '$name' did not produce the requested $format document" }
+        compiled.apply(tracked, writer)
         if ("sections" !in used) {
             val missing = context.sections.map { it.resultKey }.filterNot { it in used }
             require(missing.isEmpty()) { "Layout '$name' omitted sections: ${missing.joinToString()}" }
         }
-        return rendered
     }
 
-    private fun createHandlebars(templatesDir: File?): Handlebars {
+    private fun validateFormat(start: String, format: String) {
+        val content = start.trimStart()
+        require(content.isNotEmpty()) { "Layout produced an empty document" }
+        val isHtml = content.startsWith("<!DOCTYPE html", true) || content.startsWith("<html", true)
+        require((format == "html") == isHtml) { "Layout did not produce the requested $format document" }
+    }
+
+    internal fun writeDocument(run: DocumentRun, writer: Writer) {
+        val checked = run.inspection.templates.single()
+        writeIssue(Issue(run.format, requireNotNull(checked.template), checked.layoutText, run.context, run.facts()), writer)
+    }
+
+    /** Use exactly the layout bytes verified at preflight. Insert the scope after
+     * the HTML body tag or YAML front matter before forwarding the rest unchanged. */
+    internal fun writeIssue(issue: Issue, writer: Writer) {
+        val template = issue.template.copy(templateResource = null)
+        formats(template, issue.format)
+        val html = issue.format == "html"
+        val header = createHandlebars(null, protectMarkdown = !html).prettyPrint(true)
+            .compile(if (html) "scope-html" else "scope")
+        val scoped = ScopedWriter(writer, issue.format) {
+            header.apply(issue.facts.header(issue.context, issue.layoutText == null), writer)
+        }
+        writeLayout(template, issue.context, issue.format, null, null, false, null, issue.layoutText, scoped)
+        scoped.finish()
+    }
+
+    private class ScopedWriter(
+        private val target: Writer, private val format: String, private val header: () -> Unit
+    ) : Writer() {
+        private var prefix: StringBuilder? = StringBuilder()
+        private var threshold = 4096
+
+        override fun write(chars: CharArray, off: Int, len: Int) {
+            checkCancellation()
+            val pending = prefix ?: return target.write(chars, off, len)
+            val take = minOf(threshold - pending.length, len)
+            pending.append(chars, off, take)
+            if (pending.length == threshold) {
+                if (!start(pending.toString(), false)) {
+                    if (threshold >= MAX_OUTPUT) outputLimit()
+                    threshold *= 2
+                }
+                if (take < len) write(chars, off + take, len - take)
+            }
+        }
+
+        private fun start(text: String, last: Boolean): Boolean {
+            // Avoid deciding the media type halfway through its opening token.
+            if (!last && text.trimStart().length < 14) return false
+            validateFormat(text, format)
+            val at = if (format == "html") {
+                val match = Regex("""<body\b[^>]*>""", RegexOption.IGNORE_CASE).find(text)
+                if (match == null && !last) return false
+                requireNotNull(match) { "The HTML layout needs a body for the issue metadata." }.range.last + 1
+            } else if (text.startsWith("---\n") || text.startsWith("---\r\n")) {
+                val match = Regex("""\r?\n---\r?\n""").find(text, 4)
+                if (match == null && !last) return false
+                match?.let { it.range.last + 1 } ?: 0
+            } else 0
+            prefix = null
+            if (at > 0) {
+                target.write(text, 0, at)
+                target.write("\n")
+            }
+            header()
+            target.write("\n")
+            target.write(text, at, text.length - at)
+            return true
+        }
+
+        fun finish() { prefix?.let { start(it.toString(), true) } }
+        override fun flush() = target.flush()
+        override fun close() = finish()
+    }
+
+    private fun createHandlebars(templatesDir: File?, protectMarkdown: Boolean = false): Handlebars {
         val loader = if (templatesDir != null && templatesDir.isDirectory) {
             FileTemplateLoader(templatesDir, ".hbs")
         } else {
@@ -145,11 +240,37 @@ object RendererPipeline {
                 json.writeValueAsString(context)
             }
             // Markdown: text on one line, a table row and its rule, cells escaped.
-            registerHelper("md-text") { context: Any?, _: com.github.jknack.handlebars.Options ->
-                mdText(context?.toString() ?: "")
+            fun field(value: Any?): String {
+                val text = value?.toString().orEmpty()
+                if (!protectMarkdown) return text
+                // A label cannot introduce an image, link, code span, raw HTML tag or emphasis,
+                // and a backslash in it cannot escape the character the layout writes next. An
+                // ampersand that starts no character reference and an underscore inside a word
+                // mark nothing and stay readable.
+                return mdText(text).replace(Regex("&(?=#?[A-Za-z0-9]{1,32};)"), "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                    .replace("[", "&#91;").replace("]", "&#93;").replace("`", "&#96;").replace("\\", "&#92;")
+                    .replace("*", "&#42;").replace("~", "&#126;")
+                    .replace(Regex("(?<![\\p{L}\\p{N}])_|_(?![\\p{L}\\p{N}])"), "&#95;")
             }
+            // The same text where it starts a line or a list item: there a first "#", "-", "+",
+            // "=" or "1." would open a heading, a list or a rule.
+            fun lead(value: Any?): String {
+                val text = field(value)
+                if (!protectMarkdown) return text
+                return Regex("^(?:[-#=+]|\\d{1,9}[.)])").replace(text) { match ->
+                    match.value.dropLast(1) + "&#${match.value.last().code};"
+                }
+            }
+            registerHelper("md-field") { context: Any?, _: com.github.jknack.handlebars.Options -> field(context) }
+            registerHelper("md-lead") { context: Any?, _: com.github.jknack.handlebars.Options -> lead(context) }
+            registerHelper("md-text") { context: Any?, _: com.github.jknack.handlebars.Options -> mdText(lead(context)) }
             registerHelper("md-row") { context: Any?, _: com.github.jknack.handlebars.Options ->
-                (context as? Iterable<*>)?.joinToString(" | ", "| ", " |") { mdText(it?.toString() ?: "").replace("|", "\\|") } ?: ""
+                (context as? Iterable<*>)?.joinToString(" | ", "| ", " |") { mdText(field(it)).replace("|", "\\|") } ?: ""
+            }
+            // An identifier as code. A code span shows its content as written, so nothing is
+            // escaped: the two characters that could end the span are replaced.
+            registerHelper("md-code") { context: Any?, _: com.github.jknack.handlebars.Options ->
+                "`" + context?.toString().orEmpty().replace('`', '\'').replace(Regex("\\s+"), " ") + "`"
             }
             registerHelper("md-rule") { context: Any?, _: com.github.jknack.handlebars.Options ->
                 (context as? Iterable<*>)?.joinToString(" | ", "| ", " |") { "---" } ?: ""

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "model": "https://example.org/retail/model",
+  "cycles": [
+    {
+      "project": "https://example.org/retail/checkout",
+      "cycle": "https://example.org/retail/c1",
+      "owner": "Checkout architect",
+      "approver": "Payments steward",
+      "changeCatalog": "https://example.org/retail/c1-change",
+      "views": ["https://example.org/retail/c1-view"]
+    },
+    {
+      "project": "https://example.org/retail/checkout",
+      "cycle": "https://example.org/retail/c2",
+      "owner": "Rollout architect",
+      "approver": "Shop steward",
+      "changeCatalog": "https://example.org/retail/c2-change",
+      "contextCatalog": "https://example.org/retail/c2-context",
+      "views": ["https://example.org/retail/c2-view"]
+    },
+    {
+      "project": "https://example.org/retail/returns",
+      "cycle": "https://example.org/retail/r1",
+      "owner": "Returns architect",
+      "approver": "Returns steward",
+      "changeCatalog": "https://example.org/retail/r1-change",
+      "contextCatalog": "https://example.org/retail/r1-context",
+      "views": ["https://example.org/retail/r1-view"]
+    }
+  ]
+}

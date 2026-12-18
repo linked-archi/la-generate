@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "la-generate document result and CLI diagnostics, version 1",
+  "type": "object",
+  "required": ["version", "state"],
+  "properties": {
+    "version": {"const": 1},
+    "runId": {
+      "$ref": "#/$defs/digest",
+      "description": "Reproducible request identity, including the selected scope, format and section. A document that render writes from a saved result, and its receipt, carry the identity of that result."
+    },
+    "generator": {
+      "type": "string", "maxLength": 100, "pattern": "^\\S+( \\S+)*$",
+      "description": "In a result: the build that asked the questions, as a name and a version. No part of the request identity. Earlier results omit it."
+    },
+    "result": {
+      "$ref": "#/$defs/digest",
+      "description": "In a receipt of render: SHA-256 of the saved result the document was written from."
+    },
+    "state": {"enum": ["complete", "partial", "failed", "unsupported"]},
+    "format": {"enum": ["json", "html", "markdown"]},
+    "policy": {"enum": ["whole-model", "review-v1"]},
+    "section": {"type": ["integer", "null"]},
+    "questions": {"type": "integer", "minimum": 0},
+    "unavailable": {
+      "type": "integer", "minimum": 0,
+      "description": "Question occurrences that were not asked. It counts a declared exclusion too: read the diagnostics to tell them apart."
+    },
+    "sha256": {"$ref": "#/$defs/digest"},
+    "bytes": {"type": "integer", "minimum": 1},
+    "message": {"type": "string"},
+    "diagnostics": {"$ref": "#/$defs/diagnostics"},
+    "inspection": {
+      "type": "object",
+      "required": ["version", "model", "modelDigest", "manifests", "bindings", "scope", "templates", "inventory", "revisions", "assets"],
+      "properties": {
+        "version": {"const": 1},
+        "model": {"type": "string"},
+        "modelDigest": {"$ref": "#/$defs/digest"},
+        "inventory": {"$ref": "#/$defs/digest"},
+        "scope": {
+          "type": "object",
+          "required": ["wholeModel", "selected", "indexDigest", "choices", "overlaps"],
+          "properties": {
+            "wholeModel": {"type": "boolean"},
+            "choices": {"const": []},
+            "overlaps": {"const": []}
+          },
+          "if": {"properties": {"wholeModel": {"const": true}}},
+          "then": {"properties": {"selected": {"type": "null"}}},
+          "else": {"properties": {
+            "indexDigest": {"$ref": "#/$defs/digest"},
+            "selected": {
+              "type": "object",
+              "required": ["project", "cycle", "owner", "approver", "change", "context", "views", "membershipHash", "evidenceHash"],
+              "properties": {
+                "membershipHash": {"$ref": "#/$defs/digest"},
+                "evidenceHash": {"$ref": "#/$defs/digest"},
+                "change": {"type": "array", "minItems": 1, "uniqueItems": true},
+                "context": {"type": "array", "uniqueItems": true},
+                "views": {"type": "array", "uniqueItems": true}
+              }
+            }
+          }}
+        },
+        "templates": {"type": "array", "minItems": 1, "maxItems": 1, "items": {
+          "type": "object",
+          "required": ["iri", "sections", "gaps", "evidence", "unavailableQuestions", "readiness"],
+          "properties": {
+            "readiness": {"enum": ["ready", "incomplete"]},
+            "diagnostics": {"$ref": "#/$defs/draftDiagnostics"},
+            "sections": {"type": "array", "items": {
+              "$ref": "#/$defs/section",
+              "dependentSchemas": {
+                "occurrenceId": {"required": ["queryDigest"], "properties": {"queryDigest": {"$ref": "#/$defs/digest"}}}
+              }
+            }}
+          },
+          "if": {"properties": {"readiness": {"const": "ready"}}},
+          "then": {"properties": {"diagnostics": {"items": {"properties": {"state": {"const": "excluded"}}}}}},
+          "else": {"properties": {"diagnostics": {"contains": {"properties": {"state": {"const": "incomplete"}}}}}}
+        }}
+      }
+    },
+    "context": {
+      "type": "object",
+      "description": "The typed result is columns and terms of each answer, and queryColumns and queryTerms of each inline query. The text beside them is what the layouts of la-generate show, and is not normative: it can change within version 1. Another consumer reads the typed result and names resources itself.",
+      "required": ["meta", "sections", "data", "answers", "queryColumns", "queryTerms"],
+      "properties": {
+        "data": {"description": "Not normative. Inline rows as text for the layouts, by section key and column."},
+        "sections": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/section"}},
+        "queryColumns": {"type": "object", "additionalProperties": {"$ref": "#/$defs/columns"}},
+        "queryTerms": {"type": "object", "additionalProperties": {"$ref": "#/$defs/rows"}},
+        "answers": {"type": "object", "additionalProperties": {
+          "type": "object",
+          "required": ["questions", "views"],
+          "properties": {"questions": {"type": "array", "items": {
+            "type": "object",
+            "required": ["question", "isFinding", "status", "reason", "columns", "terms", "truncated"],
+            "properties": {
+              "occurrenceId": {
+                "$ref": "#/$defs/digest",
+                "description": "This position in the section's ordered question list, including unavailable answers."
+              },
+              "isFinding": {"type": "boolean"},
+              "status": {"enum": ["answered", "empty", "none-found", "not-asked"]},
+              "columns": {"$ref": "#/$defs/columns"},
+              "terms": {"$ref": "#/$defs/rows"},
+              "truncated": {"type": "boolean"},
+              "rows": {"description": "Not normative. The cells of terms as text for the layouts: compact IRIs and lexical forms."},
+              "displayColumns": {"description": "Not normative. Column names as words, without a label column folded into its resource."},
+              "displayRows": {"description": "Not normative. The cells as a reader sees them, with resources by the names they had when the questions were asked."}
+            },
+            "oneOf": [
+              {"properties": {"status": {"const": "answered"}, "terms": {"minItems": 1}}},
+              {"properties": {"status": {"const": "empty"}, "isFinding": {"const": false}, "terms": {"maxItems": 0}}},
+              {"properties": {"status": {"const": "none-found"}, "isFinding": {"const": true}, "terms": {"maxItems": 0}}},
+              {"properties": {"status": {"const": "not-asked"}, "reason": {"type": "string", "minLength": 1}, "terms": {"maxItems": 0}}}
+            ]
+          }}}
+        }}
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "state": {"enum": ["complete", "partial"]},
+        "diagnostics": {"$ref": "#/$defs/draftDiagnostics"}
+      },
+      "required": ["policy", "format", "questions", "unavailable"],
+      "if": {"properties": {"state": {"const": "complete"}}},
+      "then": {"properties": {"diagnostics": {"items": {"properties": {"state": {"const": "excluded"}}}}}},
+      "oneOf": [
+        {"required": ["context", "inspection", "section"], "properties": {"format": {"const": "json"}}},
+        {"required": ["bytes", "sha256", "gaps"]}
+      ]
+    },
+    {
+      "properties": {
+        "state": {"enum": ["failed", "unsupported"]},
+        "diagnostics": {"minItems": 1},
+        "runId": false, "sha256": false, "bytes": false, "result": false
+      },
+      "required": ["message"],
+      "if": {"properties": {"state": {"const": "unsupported"}}},
+      "then": {"properties": {"diagnostics": {"contains": {"properties": {"state": {"const": "unsupported"}}}}}},
+      "else": {"properties": {"diagnostics": {
+        "items": {"properties": {"state": {"enum": ["blocked", "incomplete", "excluded"]}}},
+        "contains": {"properties": {"state": {"enum": ["blocked", "incomplete"]}}}
+      }}}
+    }
+  ],
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "state", "severity", "message", "draftEligible"],
+        "properties": {
+          "state": {
+            "description": "What the diagnostic does to readiness. incomplete: evidence is missing, and only a marked draft can be written. blocked, unsupported: nothing can be written. excluded: a declared exclusion, a question that the policy keeps out of every review. It is shown and counted, and it leaves a template ready and a document complete."
+          },
+          "draftEligible": {"description": "Whether a document can still be written: a marked draft for incomplete evidence, the document as it is for a declared exclusion."},
+          "code": {"type": "string", "minLength": 1},
+          "message": {"type": "string", "minLength": 1},
+          "section": {"type": ["integer", "null"]},
+          "sectionId": {"$ref": "#/$defs/digest"},
+          "occurrenceId": {"$ref": "#/$defs/digest"},
+          "question": {"type": "string", "minLength": 1}
+        },
+        "dependentSchemas": {
+          "sectionId": {"required": ["section"], "properties": {"section": {"type": "integer"}}},
+          "occurrenceId": {"required": ["sectionId"]},
+          "question": {"required": ["occurrenceId"]}
+        },
+        "oneOf": [
+          {"properties": {"state": {"const": "incomplete"}, "severity": {"const": "warning"}, "draftEligible": {"const": true}}},
+          {"properties": {"state": {"enum": ["blocked", "unsupported"]}, "severity": {"const": "error"}, "draftEligible": {"const": false}}},
+          {
+            "properties": {"state": {"const": "excluded"}, "severity": {"const": "info"}, "draftEligible": {"const": true}},
+            "required": ["question"]
+          }
+        ]
+      }
+    },
+    "draftDiagnostics": {
+      "$ref": "#/$defs/diagnostics",
+      "items": {"properties": {"state": {"enum": ["incomplete", "excluded"]}}}
+    },
+    "section": {
+      "type": "object",
+      "properties": {
+        "sectionId": {"$ref": "#/$defs/digest", "description": "Identity of the template and section result key."},
+        "occurrenceId": {"$ref": "#/$defs/digest", "description": "Identity of this section's inline SELECT, if present."}
+      }
+    },
+    "columns": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "rows": {"type": "array", "items": {"type": "array", "items": {"$ref": "#/$defs/cell"}}},
+    "cell": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/term"}]},
+    "absolute": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9+.-]*:[^\\s]+$"},
+    "iri": {
+      "type": "object", "required": ["type", "value"], "additionalProperties": false,
+      "properties": {"type": {"const": "iri"}, "value": {"$ref": "#/$defs/absolute"}}
+    },
+    "blank": {
+      "type": "object", "required": ["type", "value"], "additionalProperties": false,
+      "properties": {"type": {"const": "bnode"}, "value": {"type": "string", "pattern": "\\S"}}
+    },
+    "literal": {
+      "type": "object", "required": ["type", "value", "datatype"], "additionalProperties": false,
+      "properties": {
+        "type": {"const": "literal"}, "value": {"type": "string"}, "datatype": {"$ref": "#/$defs/absolute"},
+        "language": {"type": "string", "pattern": "\\S"}, "direction": {"enum": ["ltr", "rtl"]}
+      },
+      "if": {"properties": {"datatype": {"const": "http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString"}}},
+      "then": {"required": ["language", "direction"]},
+      "else": {
+        "properties": {"direction": false},
+        "if": {"properties": {"datatype": {"const": "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"}}},
+        "then": {"required": ["language"]},
+        "else": {"properties": {"language": false}}
+      }
+    },
+    "term": {
+      "oneOf": [
+        {"$ref": "#/$defs/iri"},
+        {"$ref": "#/$defs/blank"},
+        {"$ref": "#/$defs/literal"},
+        {"type": "object", "required": ["type", "value"], "additionalProperties": false, "properties": {
+          "type": {"const": "triple"},
+          "value": {
+            "type": "array", "minItems": 3, "maxItems": 3,
+            "prefixItems": [
+              {"oneOf": [{"$ref": "#/$defs/iri"}, {"$ref": "#/$defs/blank"}]},
+              {"$ref": "#/$defs/iri"},
+              {"$ref": "#/$defs/term"}
+            ]
+          }
+        }}
+      ]
+    }
+  }
+}

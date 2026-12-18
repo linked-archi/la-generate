@@ -1,7 +1,7 @@
 {{!-- The bundled Markdown layout for a deliverable whose sections ask questions. --}}
-# {{{meta.title}}}
+# {{{md-field meta.title}}}
 
-*{{{meta.date}}} · {{{meta.status}}} · v{{{meta.version}}}{{#if meta.author}} · {{{meta.author}}}{{/if}}*
+*{{{md-field meta.date}}} · {{{md-field meta.status}}} · v{{{md-field meta.version}}}{{#if meta.author}} · {{{md-field meta.author}}}{{/if}}*
 {{#if meta.description}}
 
 {{{md-text meta.description}}}
@@ -9,23 +9,23 @@
 {{#if meta.parameters}}
 
 {{#each meta.parameters}}
-- **{{{name}}}:** {{{label}}} (`{{{curie}}}`)
+- **{{{md-field name}}}:** {{{md-field label}}} ({{{md-code curie}}})
 {{/each}}
 {{/if}}
 {{#each sections}}
 
-## {{{title}}}
+## {{{md-field title}}}
 {{#if description}}
 
 {{{md-text description}}}
 {{/if}}
 {{#if viewpoint}}
 
-*Viewpoint:* {{{viewpoint.label}}}{{#if concerns}} · *Concerns:* {{{concernText}}}{{/if}}
+*Viewpoint:* {{{md-field viewpoint.label}}}{{#if concerns}} · *Concerns:* {{{md-field concernText}}}{{/if}}
 {{else}}
 {{#if concerns}}
 
-*Concerns:* {{{concernText}}}
+*Concerns:* {{{md-field concernText}}}
 {{/if}}
 {{/if}}
 {{#if viewpoint}}
@@ -34,22 +34,26 @@
 
 {{#if views}}
 {{#each views}}
-- {{{label}}} — {{plural elementCount "element"}}{{#if elementCount}}: {{{elementText}}}{{/if}}{{#if relationshipCount}}; {{plural relationshipCount "relationship"}}{{/if}}
+- {{{md-lead label}}} — {{plural elementCount "element"}}{{#if elementCount}}: {{{md-field elementText}}}{{/if}}{{#if relationshipCount}}; {{plural relationshipCount "relationship"}}{{/if}}
 {{#if image}}
 
   ![{{{label}}}]({{{image}}})
 {{/if}}
 {{/each}}
 {{else}}
-*No view in the model follows this viewpoint.*
+*{{#if @root.meta.review}}No approved view in this review follows this viewpoint.{{else}}No view in the model follows this viewpoint.{{/if}}*
 {{/if}}
 {{/if}}
 {{#each questions}}
 
-### {{{label}}}
+### {{{md-field label}}}
+{{#if occurrenceId}}
+
+*Question* {{{md-code iri}}}{{#if firstAsked}} · described under *{{{md-field firstAsked.title}}}*{{/if}}
+{{/if}}
 {{#if notAsked}}
 
-*Not asked:* {{{reason}}}
+*Not asked:* {{{md-field reason}}}
 {{else}}
 {{#unless repeated}}
 {{#if description}}
@@ -59,14 +63,14 @@
 {{/unless}}
 
 {{#if noneFound}}
-**None found**{{#if concerns}} — {{{concernText}}}{{/if}}.
+**None found**{{#if concerns}} — {{{md-field concernText}}}{{/if}}.
 {{/if}}
 {{#if empty}}
-*None in this model.*
+*{{#if @root.meta.review}}None in this review.{{else}}None in this model.{{/if}}*
 {{/if}}
 {{#if answered}}
 {{#if isFinding}}
-**{{rowCount}} found**{{#if severity}} ({{{severity}}}){{/if}}{{#if concerns}} — {{{concernText}}}{{/if}}.
+**{{rowCount}} found**{{#if severity}} ({{{md-field severity}}}){{/if}}{{#if concerns}} — {{{md-field concernText}}}{{/if}}.
 
 {{/if}}
 {{#if answers}}

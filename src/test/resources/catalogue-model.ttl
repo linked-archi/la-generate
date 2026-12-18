@@ -1,0 +1,40 @@
+@prefix ex: <https://example.org/catalogue/> .
+@prefix arch: <https://meta.linked.archi/core#> .
+@prefix c4: <https://meta.linked.archi/c4/onto#> .
+@prefix bpmn: <https://meta.linked.archi/bpmn/onto#> .
+@prefix zach: <https://meta.linked.archi/zachman/onto#> .
+@prefix tax: <https://meta.linked.archi/zachman/tax#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix four: <https://meta.linked.archi/4plus1/viewpoints#> .
+@prefix ea: <https://meta.linked.archi/eaonapage/viewpoints#> .
+
+ex:model a arch:Model .
+ex:process a bpmn:Process ; skos:prefLabel "Order"@en ; bpmn:hasFlowElement ex:task .
+ex:task a bpmn:UserTask ; skos:prefLabel "Check stock"@en ; skos:definition "Check inventory"@en .
+ex:collaboration a bpmn:Collaboration ; skos:prefLabel "Fulfilment"@en .
+ex:party a bpmn:Participant ; skos:prefLabel "Warehouse"@en ; bpmn:inCollaboration ex:collaboration .
+ex:message a bpmn:MessageFlow ; skos:prefLabel "Order received"@en .
+ex:conversation a bpmn:Conversation ; skos:prefLabel "Dispatch"@en .
+
+ex:shopper a c4:Person ; skos:prefLabel "Buyer"@en ; c4:uses ex:shop .
+ex:shop a c4:SoftwareSystem ; skos:prefLabel "Shop"@en ; c4:hasContainer ex:api .
+ex:api a c4:Container ; skos:prefLabel "Order API"@en ; c4:technology "JVM" ; c4:hasComponent ex:stock .
+ex:stock a c4:Component ; skos:prefLabel "Stock"@en ; c4:technology "Kotlin" ; c4:uses ex:api .
+ex:server a c4:DeploymentNode ; skos:prefLabel "Server"@en ; c4:deploys ex:api ; c4:environment "Test" .
+
+ex:inventory skos:prefLabel "Inventory catalogue"@en ;
+    arch:viewpointCoversAspect tax:Inventory ; arch:viewpointAddressesPerspective tax:Executive ;
+    zach:classifiedByCell tax:R1C1_InventoryIdentification .
+
+ex:logical a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint four:LogicalViewpoint .
+ex:processView a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint four:ProcessViewpoint .
+ex:physical a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint four:PhysicalViewpoint .
+ex:development a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint four:DevelopmentViewpoint .
+ex:scenarios a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint four:ScenariosViewpoint .
+ex:capabilities a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint ea:BusinessCapabilityVP .
+ex:governance a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint ea:GovernanceOverviewVP .
+ex:landscape a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint ea:LandscapeVP .
+ex:options a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint ea:OptionsAssessmentVP .
+ex:roadmap a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint ea:RoadmapVP .
+ex:solution a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint ea:SolutionDesignVP .
+ex:standards a arch:View ; arch:inModel ex:model ; arch:viewConformsToViewpoint ea:StandardsComplianceVP .

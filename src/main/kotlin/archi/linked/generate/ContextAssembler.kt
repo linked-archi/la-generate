@@ -1,9 +1,13 @@
 package archi.linked.generate
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.core.JsonParser
+import com.fasterxml.jackson.databind.DeserializationFeature
 import org.eclipse.rdf4j.model.IRI
 import org.eclipse.rdf4j.model.Literal
 import org.eclipse.rdf4j.model.Value
+import org.eclipse.rdf4j.model.impl.SimpleValueFactory
+import java.util.concurrent.CancellationException
 
 /** The assembled context and any question or inline query failures. */
 data class Assembly(val context: RenderContext, val failures: List<String>)
@@ -13,7 +17,12 @@ data class Assembly(val context: RenderContext, val failures: List<String>)
  */
 object ContextAssembler {
 
-    private val json = ObjectMapper()
+    private data class FailedQuery(
+        val section: TemplateSection, val position: Int?, val message: String, val limit: QueryLimit?
+    )
+
+    private val json = ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+        .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
 
     private const val ARCH = "https://meta.linked.archi/core#"
     private const val PREFIXES = """
@@ -32,7 +41,8 @@ object ContextAssembler {
         if (debug && params.isNotEmpty()) println("[debug] Query params: $params")
 
         // The values the deliverable is produced for, checked before anything is asked.
-        val values = resolveParameters(template, sources, params, debug)
+        val values = resolveParameters(template, sources, params, debug).toMutableMap()
+        if (sources.policy != null) params["model"]?.let { values["model"] = it }
 
         // Filter sections if requested
         val activeSections = if (sectionFilter != null) {
@@ -48,9 +58,11 @@ object ContextAssembler {
 
         // Execute each section's query
         val data = mutableMapOf<String, List<Map<String, String?>>>()
+        val columns = mutableMapOf<String, List<String>>()
+        val terms = mutableMapOf<String, List<List<Map<String, Any>?>>>()
         val answers = mutableMapOf<String, SectionAnswers>()
         val sectionMetas = mutableListOf<SectionMeta>()
-        val failures = mutableListOf<String>()
+        val failures = mutableListOf<FailedQuery>()
         val asked = mutableSetOf<String>()
         // A model whose members are not stated with arch:inModel would answer every question
         // restricted to it with nothing — read as "none found" — so those are not asked.
@@ -59,6 +71,7 @@ object ContextAssembler {
         }
 
         for (section in activeSections) {
+            if (sources.policy != null) checkCancellation()
             sectionMetas.add(SectionMeta(
                 order = section.order,
                 title = section.label,
@@ -74,24 +87,37 @@ object ContextAssembler {
                 continue
             }
 
-            // Substitute parameters in query — include section's viewpoint automatically
-            val sectionParams = params.toMutableMap()
+            sources.policy?.checkInline(section.query)
+            val sectionParams = if (sources.policy == null) params.toMutableMap() else values.toMutableMap()
             if (section.viewpoint != null && "viewpoint" !in sectionParams) {
                 sectionParams["viewpoint"] = section.viewpoint
             }
-            val query = substituteParams(section.query, sectionParams)
-
             try {
-                val rows = sources.data.select(query)
-                data[section.resultKey] = rows
-                if (debug) println("[debug] Section ${section.order} '${section.resultKey}': ${rows.size} rows")
+                val bindings = inlineBindings(section.query, sectionParams, sources.policy != null)
+                val result = sources.data.table(section.query, bindings)
+                val table = if (sources.policy == null) result else result.localBlankNodes()
+                val records = table.records()
+                if (sources.policy != null) terms[section.resultKey] = table.rows.map { row -> row.map { it.cell() } }
+                columns[section.resultKey] = records.columns
+                data[section.resultKey] = records.rows
+                if (debug) println("[debug] Section ${section.order} '${section.resultKey}': ${records.rows.size} rows")
             } catch (e: Exception) {
-                failures.add("Section ${section.order} '${section.resultKey}' query failed: ${e.message}")
+                if (e is CancellationException || e is GenerationFailure) throw e
+                failures.add(FailedQuery(section, null,
+                    "Section ${section.order} '${section.resultKey}' query failed: ${e.message}", e as? QueryLimit))
                 if (debug) e.printStackTrace()
             }
         }
 
-        return Assembly(RenderContext(meta = meta, sections = sectionMetas, data = data, answers = answers), failures)
+        if (sources.policy != null && failures.isNotEmpty()) {
+            val details = failures.map { failure ->
+                val message = failure.limit?.let { "${it.explanation} Narrow the question or its input." }
+                    ?: Diagnostic.QUERY_FAILED
+                failure.section.step(template.iri).diagnostic("blocked", "query-failed", message, failure.position)
+            }
+            throw GenerationFailure(details, Diagnostic.QUERY_FAILED)
+        }
+        return Assembly(RenderContext(meta, sectionMetas, data, answers, columns, terms), failures.map { it.message })
     }
 
     // -------------------------------------------------------------------------
@@ -111,7 +137,7 @@ object ContextAssembler {
     ): Map<String, String> {
         val values = linkedMapOf<String, String>()
         for (p in template.parameters) {
-            var value = params[p.variable] ?: params[p.name]
+            var value = params[p.variable] ?: if (sources.policy == null) params[p.name] else null
             if (value == null && p.variable == "model") {
                 val models = sources.data.table("$PREFIXES SELECT DISTINCT ?m WHERE { ?m a arch:Model } ORDER BY ?m")
                     .rows.mapNotNull { it.firstOrNull()?.stringValue() }
@@ -152,7 +178,7 @@ object ContextAssembler {
         unmembered: String?,
         sources: Sources,
         labels: Labels,
-        failures: MutableList<String>,
+        failures: MutableList<FailedQuery>,
         debug: Boolean
     ): SectionAnswers {
         labels.prefetch(section.concerns + listOfNotNull(section.viewpoint))
@@ -160,14 +186,14 @@ object ContextAssembler {
         val concerns = labels.terms(section.concerns)
         val views = section.viewpoint?.let { views(it, values["model"], sources, labels) } ?: emptyList()
 
-        val answered = section.asks.map { iri ->
+        val answered = section.asks.mapIndexed { position, iri ->
             val question = questions[iri]
             if (question == null) {
                 val load = Questions.publishedTurtle(Questions.namespaceOf(iri))
-                notice(section, iri, "not in the loaded question sets")
-                return@map notAsked(labels.term(iri), "the question is not in the question sets given; load $load.")
+                if (sources.policy == null) notice(section, iri, "not in the loaded question sets")
+                return@mapIndexed notAsked(labels.term(iri), "the question is not in the question sets given; load $load.")
             }
-            ask(question, section, values, unmembered, sources, labels, failures, debug)
+            ask(question, section, values, unmembered, sources, labels, failures, position, debug)
         }
         return SectionAnswers(viewpoint, concerns, views, answered)
     }
@@ -179,7 +205,8 @@ object ContextAssembler {
         unmembered: String?,
         sources: Sources,
         labels: Labels,
-        failures: MutableList<String>,
+        failures: MutableList<FailedQuery>,
+        position: Int,
         debug: Boolean
     ): Answer {
         val term = Term(question.iri, question.label, labels.curie(question.iri))
@@ -197,6 +224,10 @@ object ContextAssembler {
             status = AnswerStatus.NOT_ASKED
         )
 
+        if (sources.policy?.unavailable(question) == true) {
+            return base.copy(reason = Diagnostic.REVIEW_REQUIRED)
+        }
+
         // Pre-bind what the question declares: the section's viewpoint, the template's values.
         val bindings = linkedMapOf<String, String>()
         val missing = mutableListOf<Parameter>()
@@ -211,12 +242,12 @@ object ContextAssembler {
             val needs = missing.joinToString(" and ") { p ->
                 "?${p.variable}" + (p.description?.let { " (${it.trimEnd('.').replaceFirstChar { c -> c.lowercase() }})" } ?: "")
             }
-            notice(section, question.iri, "needs $needs")
+            if (sources.policy == null) notice(section, question.iri, "needs $needs")
             return base.copy(reason = "it needs $needs; none was given.")
         }
 
         if (unmembered != null && "model" in bindings) {
-            notice(section, question.iri, "nothing is arch:inModel <$unmembered>")
+            if (sources.policy == null) notice(section, question.iri, "nothing is arch:inModel <$unmembered>")
             return base.copy(
                 reason = "nothing in the data is arch:inModel ${labels.label(unmembered)}, so it would find nothing; " +
                     "a model that states its members otherwise (dcterms:isPartOf) needs converting again."
@@ -224,23 +255,26 @@ object ContextAssembler {
         }
 
         // A question that reads the metamodel answers wrongly without it, rather than failing.
+        val dataset = sources.forQuestion(question)
         for (probe in Questions.metamodelProbes(question)) {
-            if (!sources.data.ask(probe.query)) {
-                notice(section, question.iri, "the data does not include ${probe.needs}")
+            if (!dataset.ask(probe.query)) {
+                if (sources.policy == null) notice(section, question.iri, "the data does not include ${probe.needs}")
                 val load = if (probe.load.isNotEmpty()) "; load ${probe.load}" else ""
                 return base.copy(reason = "the data does not include ${probe.needs}$load.")
             }
         }
 
-        val limit = question.defaultLimit
+        val limit = if (sources.policy == null) question.defaultLimit else null
         val query = Questions.buildQuery(question, bindings, limit?.plus(1))
         if (debug) println("[debug] ${question.identifier ?: question.iri}:\n$query")
         val table = try {
-            sources.data.table(query)
+            val result = dataset.questionTable(query)
+            if (sources.policy == null) result else result.localBlankNodes()
         } catch (e: Exception) {
+            if (e is CancellationException || e is GenerationFailure) throw e
             val message = e.message?.lineSequence()?.firstOrNull() ?: e.javaClass.simpleName
-            failures.add("${question.identifier ?: question.iri}: $message")
-            System.err.println("Error: ${question.iri} failed: $message")
+            failures.add(FailedQuery(section, position, "${question.identifier ?: question.iri}: $message", e as? QueryLimit))
+            if (sources.policy == null) System.err.println("Error: ${question.iri} failed: $message")
             return base.copy(reason = "the query failed: $message")
         }
 
@@ -256,6 +290,7 @@ object ContextAssembler {
         return base.copy(
             status = status,
             columns = table.columns,
+            terms = if (sources.policy != null) rows.map { row -> row.map { it.cell() } } else emptyList(),
             rows = rows.map { row -> row.map { labels.raw(it) } },
             displayColumns = displayColumns,
             displayRows = displayRows,
@@ -320,7 +355,8 @@ object ContextAssembler {
                 ?member arch:inView ?view .
                 BIND(EXISTS { ?member arch:source ?anySource } AS ?isRelationship)
             }""").rows
-        val images = sources.data.table("""$PREFIXES
+        // Model-driven documents require an approved image resolver before any image can be embedded.
+        val images = if (sources.policy != null) emptyMap() else sources.data.table("""$PREFIXES
             SELECT ?view (MIN(STR(?image)) AS ?src) WHERE { $valuesClause ?view schema:image ?image } GROUP BY ?view""")
             .rows.associate { it[0]!!.stringValue() to it[1]?.stringValue() }
         labels.prefetch(views + members.mapNotNull { it[1]?.stringValue() })
@@ -337,38 +373,32 @@ object ContextAssembler {
     // Section queries
     // -------------------------------------------------------------------------
 
-    /**
-     * Substitutes $param placeholders in SPARQL queries with values from --params.
-     * Supports: $project, $viewIri, $tag, or any custom key.
-     * Values are injected as IRIs (wrapped in <>) if they look like URIs, otherwise as literals.
-     */
-    private fun substituteParams(query: String, params: Map<String, String>): String {
-        var result = query
-        for ((key, value) in params) {
-            val placeholder = "\$$key"
-            if (result.contains(placeholder)) {
-                // If value looks like an IRI, wrap in <>; otherwise quote as string literal
-                val substitution = if (value.startsWith("http://") || value.startsWith("https://")) {
-                    "<$value>"
-                } else {
-                    "\"$value\""
-                }
-                result = result.replace(placeholder, substitution)
-            }
+    /** Both $name and ?name are SPARQL variables. Bind terms without editing the SELECT. */
+    private fun inlineBindings(query: String, params: Map<String, String>, verified: Boolean): Map<String, Value> {
+        val placeholders = Regex("""\$(\w+)""").findAll(Questions.mask(query)).map { it.groupValues[1] }.toSet()
+        require(params.keys.containsAll(placeholders)) { "Unbound query inputs: ${placeholders - params.keys}" }
+        return params.filterKeys { verified || it in placeholders }.mapValues { (_, value) ->
+            if (verified || Labels.isIri(value)) iri(value) else SimpleValueFactory.getInstance().createLiteral(value)
         }
-        return result
     }
 
-    @Suppress("UNCHECKED_CAST")
-    fun parseParams(paramsJson: String?): Map<String, String> {
-        if (paramsJson.isNullOrBlank()) return emptyMap()
-        return try {
-            val map = json.readValue(paramsJson, Map::class.java) as Map<String, Any?>
-            map.mapValues { it.value?.toString() ?: "" }
-        } catch (e: Exception) {
-            System.err.println("Warning: Could not parse --params JSON: ${e.message}")
-            emptyMap()
+    fun parseParams(paramsJson: String?, arguments: List<String> = emptyList()): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+        if (paramsJson != null) {
+            val node = json.readTree(paramsJson)
+            require(node.isObject) { "Expected a JSON object for --params." }
+            for ((key, value) in node.properties()) {
+                require(key.isNotBlank() && value.isValueNode && !value.isNull) { "Expected a scalar parameter value." }
+                result[key] = value.asText()
+            }
         }
+        for (argument in arguments) {
+            val key = argument.substringBefore('=')
+            val value = argument.substringAfter('=', "")
+            require(key.isNotBlank() && value.isNotBlank()) { "Expected --param name=value." }
+            require(result.putIfAbsent(key, value) == null) { "Supply $key only once across --param and --params." }
+        }
+        return result
     }
 
     @Suppress("UNCHECKED_CAST")

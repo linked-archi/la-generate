@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --import tsx compare.mjs"
+  },
+  "devDependencies": {
+    "@linked.archi/kernel": "0.1.12",
+    "oxigraph": "0.5.13",
+    "tsx": "4.21.0"
+  }
+}

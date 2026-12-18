@@ -1,0 +1,7 @@
+{
+  "complete": {"version": 1, "state": "complete", "exit": 0, "format": "json", "policy": "review-v1", "questions": 2, "unavailable": 0},
+  "partial": {"version": 1, "state": "partial", "exit": 3, "format": "html", "policy": "review-v1", "questions": 21, "unavailable": 10},
+  "review": {"version": 1, "state": "complete", "exit": 0, "format": "html", "policy": "review-v1", "questions": 21, "unavailable": 10},
+  "failed": {"version": 1, "state": "failed", "exit": 1},
+  "unsupported": {"version": 1, "state": "unsupported", "exit": 4}
+}

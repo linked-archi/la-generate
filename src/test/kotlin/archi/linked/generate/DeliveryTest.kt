@@ -47,6 +47,16 @@ class DeliveryTest {
     }
 
     @Test
+    fun `a custom Markdown table has no blank lines between rows`() {
+        val layout = dir.resolve("table.md.hbs").apply {
+            writeText("| Name |\n| --- |\n{{#each rows}}\n| {{name}} |\n{{/each}}\n")
+        }
+        val input = template(query.replace("'Shop'", "'Shop' 'Warehouse'").replace(" } }", " } } ORDER BY ?name"))
+        assertEquals(0, run(input, "--hbs", layout.path))
+        assertEquals("| Name |\n| --- |\n| Shop |\n| Warehouse |", output.readText().trim())
+    }
+
+    @Test
     fun `missing keys preserve ordered query viewpoint and narrative sections`() {
         val file = template("""
             arch:templateHasSection ex:Overview, ex:Rows, _:note .

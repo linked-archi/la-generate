@@ -65,9 +65,12 @@ object Questions {
                 OPTIONAL { ?q arch:requiresDataset ?dataset }
             }""")
         val parameters = sources.lookup("""$PREFIXES
-            SELECT ?q ?path ?name ?optional ?description ?order WHERE {
+            SELECT ?q ?path ?name ?optional ?description ?order ?kind ?class ?datatype WHERE {
                 $values
                 ?q sh:parameter ?p . ?p sh:path ?path .
+                OPTIONAL { ?p sh:nodeKind ?kind }
+                OPTIONAL { ?p sh:class ?class }
+                OPTIONAL { ?p sh:datatype ?datatype }
                 OPTIONAL { ?p sh:name ?name }
                 OPTIONAL { ?p sh:optional ?optional }
                 OPTIONAL { ?p sh:description ?description . FILTER(lang(?description) = "" || langMatches(lang(?description), "en")) }
@@ -116,9 +119,10 @@ object Questions {
         return Parameter(
             variable = variable,
             name = row.str("name") ?: variable,
-            optional = row.str("optional") == "true",
+            optional = row.str("optional") in setOf("true", "1"),
             description = row.str("description"),
-            order = row.str("order")?.toDoubleOrNull()?.toInt() ?: Int.MAX_VALUE
+            order = row.str("order")?.toDoubleOrNull()?.toInt() ?: Int.MAX_VALUE,
+            nodeKind = row.str("kind"), requiredClass = row.str("class"), datatype = row.str("datatype")
         )
     }
 
@@ -157,7 +161,8 @@ object Questions {
         val clauses = bindings.map { (variable, iri) ->
             require(variable in declared) { "${question.iri} has no parameter ?$variable" }
             require(Regex("\\w+").matches(variable) && IRI_REF.matches("<$iri>")) { "cannot bind ?$variable to <$iri>" }
-            "VALUES ?$variable { <$iri> }"
+            val term = archi.linked.generate.iri(iri)
+            "VALUES ?$variable { <$term> }"
         }
         var body = question.text.trimIndent().trim()
         if (clauses.isNotEmpty()) {
