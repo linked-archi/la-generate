@@ -53,6 +53,7 @@ as blocking: later versions can add codes.
 | `missing-parameter`, `invalid-parameter`, `unknown-parameter` | An input is missing, has a wrong value or is not one the template declares |
 | `format` | The template does not declare the format |
 | `invalid-model`, `invalid-scope` | The model file or the review index cannot be read or does not hold what it should |
+| `derived-relationship` | A relationship in the review's catalogues was derived by a rule: it needs a [separate review](../guide/reviews.md#what-a-review-can-establish) |
 | `query-failed` | A query failed or passed its own limits |
 | `run-limit`, `output-limit`, `worker-failed` | A [limit](limits.md) of the run or of the document was passed, or the worker failed |
 | `invalid-result`, `changed-assets` | `render` was given a result that disagrees with itself, or one made from other definitions |

@@ -149,7 +149,7 @@ Access relationships by kind: ArchiMate 4.0 types the kind (am4:ReadAccess, am4:
 
 | Accessor | Access | Access kind | Object | Object type |
 | --- | --- | --- | --- | --- |
-| CRM | Read Access | Read Access | Customer Data | Data Object |
+| CRM | CRM → Customer Data | Read Access | Customer Data | Data Object |
 
 > *Does not prove:* Ownership of the data. Write access is not mastery; arch:masterDataSource says where that is recorded.
 
@@ -439,6 +439,6 @@ Qualified relationships whose type has an unqualified form (arch:unqualifiedForm
 
 | Relationship | Type | Source | Target | Problem |
 | --- | --- | --- | --- | --- |
-| Serving | Serving | Application Server | CRM | no rdf:reifies |
+| Application Server → CRM | Serving | Application Server | CRM | no rdf:reifies |
 
 > *Does not prove:* That a query over the direct triples is wrong everywhere: it misses or misreports exactly these relationships.

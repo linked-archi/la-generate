@@ -160,9 +160,9 @@ Access relationships by kind: ArchiMate 3.2 types the kind (am:ReadAccess, am:Wr
 
 | Accessor | Access | Access kind | Object | Object type |
 | --- | --- | --- | --- | --- |
-| CRM | Read Access | Read Access | Customer Data | Data Object |
-| Policy Administration | Read Access | Read Access | Policy Data | Data Object |
-| CRM | Write Access | Write Access | Policy Data | Data Object |
+| CRM | CRM → Customer Data | Read Access | Customer Data | Data Object |
+| Policy Administration | Policy Administration → Policy Data | Read Access | Policy Data | Data Object |
+| CRM | CRM → Policy Data | Write Access | Policy Data | Data Object |
 
 > *Does not prove:* Ownership of the data. Write access is not mastery; arch:masterDataSource says where that is recorded.
 
@@ -465,6 +465,6 @@ Qualified relationships whose type has an unqualified form (arch:unqualifiedForm
 
 | Relationship | Type | Source | Target | Problem |
 | --- | --- | --- | --- | --- |
-| Serving | Serving | Application Server | CRM | no rdf:reifies |
+| Application Server → CRM | Serving | Application Server | CRM | no rdf:reifies |
 
 > *Does not prove:* That a query over the direct triples is wrong everywhere: it misses or misreports exactly these relationships.

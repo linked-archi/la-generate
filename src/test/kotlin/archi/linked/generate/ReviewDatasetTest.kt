@@ -117,6 +117,17 @@ class ReviewDatasetTest {
         assertFailsWith<IllegalArgumentException> { model.dataset(Selection(false), assets) }
     }
 
+    @Test fun `a derived relationship is refused with its own reason`() {
+        val refusal = assertFailsWith<GenerationFailure> {
+            select(changed("ex:to-shop <https://meta.linked.archi/archimate4/derivation#derivationCertainty> " +
+                "<https://meta.linked.archi/archimate4/derivation#Valid> ."), "c1")
+        }
+        val gap = refusal.diagnostics.single().gap
+        assertEquals("derived-relationship", gap.code)
+        assertContains(gap.message, base + "to-shop is derived")
+        assertEquals(gap.message, refusal.summary)
+    }
+
     @Test fun `a stated relationship with its edit and sources recorded is selected like any other`() {
         val recorded = select(changed("""ex:to-shop <http://www.w3.org/ns/prov#wasGeneratedBy> ex:edit ;
                 <http://www.w3.org/ns/prov#wasDerivedFrom> ex:adr-57, ex:recording ."""), "c1")

@@ -198,10 +198,15 @@ internal class ReviewScopes(private val model: ModelInput, private val definitio
         // A rule's derivation is told from what the modeller stated by its certainty and by the graph
         // a store keeps it in, as the derivation rules define it. Provenance is no such mark: an edit
         // in la-gram, a conversion and a cited source record it on relationships the modeller stated.
-        require(graph.filter(member, null, null).none { it.predicate.localName == "derivationCertainty" } && listOf(graph.filter(member, null, null), graph.filter(source, predicate, target),
-            graph.filter(source, link, member)).none { statements ->
-            statements.any { it.context?.stringValue()?.endsWith("/graph/derived") == true }
-        }) { "Derived relationships require a separate evidence policy." }
+        // The reason is the request's own: the relationship is a member of the selected catalogues.
+        val derived = graph.filter(member, null, null).any { it.predicate.localName == "derivationCertainty" } ||
+            listOf(graph.filter(member, null, null), graph.filter(source, predicate, target),
+                graph.filter(source, link, member)).any { statements ->
+                statements.any { it.context?.stringValue()?.endsWith("/graph/derived") == true }
+            }
+        if (derived) throw GenerationFailure.single("derived-relationship",
+            "$member is derived: it has a derivation certainty or is kept in a derived graph. " +
+                "A derived relationship needs a separate review. Leave it out of the review's catalogues.")
         require(reified.size <= 1 && reified.all {
             it is TripleTerm && it.subject == source && it.predicate == predicate && it.getObject() == target
         }) { "Conflicting reified relationship" }

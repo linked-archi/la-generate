@@ -6,6 +6,13 @@
 
 - The GitHub Actions example downloads the ZIP of a release and checks it against
   `SHA256SUMS`, instead of building the tool from the source.
+- A relationship without a name is shown by its ends, "Availability Search →
+  Booking Engine", in place of its type, so that two relationships of one type
+  can be told apart in a question that does not list their ends. Its type stays
+  in the question's type column.
+- Explicit files hold a value given for a parameter that names a class to that
+  class, as the model commands do: "--param focus=<…> is not of class <…>",
+  once for every question that takes it.
 
 ### Fixed
 
@@ -15,6 +22,9 @@
   certainty or its derived graph.
 - A refusal gives each reason once, with the number of questions it stops,
   where a parameter of the wrong class was repeated for each question.
+- A review that selects a derived relationship is refused with the code
+  `derived-relationship`, naming the relationship, in place of the general
+  message about the scope index.
 
 ## 0.2.0 — 2026-12-18
 

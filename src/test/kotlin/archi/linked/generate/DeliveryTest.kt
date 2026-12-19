@@ -3,6 +3,8 @@ package archi.linked.generate
 import org.junit.jupiter.api.io.TempDir
 import picocli.CommandLine
 import java.io.File
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -44,6 +46,52 @@ class DeliveryTest {
         output.writeText("previous issue")
         assertEquals(code, run(file, *args))
         assertEquals("previous issue", output.readText())
+    }
+
+    @Test
+    fun `explicit files hold a parameter to its class once for every question that takes it`() {
+        val data = File(dir, "decisions.ttl").apply {
+            writeText(Fixtures.PREFIXES + """
+                @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+                ex:model a arch:Model .
+                ex:adr a ex:Decision ; skos:prefLabel "ADR 1" ; arch:inModel ex:model .
+                ex:record a ex:Record ; skos:prefLabel "ADR 2" ; arch:inModel ex:model .
+                ex:shop a ex:Component ; skos:prefLabel "Shop" ; arch:inModel ex:model .
+            """)
+        }
+        val question = { name: String -> """
+            ex:$name a arch:ModelQuestion ; skos:prefLabel "$name"@en ; arch:resultKey "$name" ;
+                sh:parameter [ sh:path arch:focus ; sh:class ex:Decision ] ;
+                sh:select "SELECT ?x WHERE { BIND(?focus AS ?x) }" .
+        """ }
+        val file = template("""
+            arch:templateParameter [ a sh:Parameter ; sh:path arch:focus ] ;
+            arch:templateHasSection ex:Brief .
+            ex:Brief arch:sectionOrder 1 ; arch:sectionResultKey "brief" ; skos:prefLabel "1. Brief"@en ;
+                arch:sectionAsks ( ex:first ex:second ) .
+            ex:Record <http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:Decision .
+        """ + question("first") + question("second"))
+        fun generate(focus: String): Pair<Int, String> {
+            val err = ByteArrayOutputStream()
+            val previous = System.err
+            System.setErr(PrintStream(err, true, Charsets.UTF_8))
+            try {
+                val code = CommandLine(GenerateCommand()).execute(
+                    "--data", data.path, "--template-file", file.path, "--template-id", "T",
+                    "--param", "focus=https://example.org/test/$focus", "--output", output.path)
+                return code to err.toString(Charsets.UTF_8)
+            } finally {
+                System.setErr(previous)
+            }
+        }
+        val (refused, message) = generate("shop")
+        assertEquals(1, refused)
+        assertFalse(output.exists())
+        assertContains(message, "--param focus=<https://example.org/test/shop> is not of class " +
+            "<https://example.org/test/Decision> (for 2 questions).")
+        assertEquals(1, Regex("is not of class").findAll(message).count())
+        assertEquals(0, generate("adr").first)
+        assertEquals(0, generate("record").first)
     }
 
     @Test

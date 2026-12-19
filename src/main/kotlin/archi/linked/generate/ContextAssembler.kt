@@ -53,6 +53,7 @@ object ContextAssembler {
 
         require(activeSections.isNotEmpty()) { "${template.label} has no section with order $sectionFilter" }
         val questions = Questions.load(sources, activeSections.flatMap { it.asks })
+        if (sources.policy == null) checkClasses(template, activeSections.flatMap { it.asks }.mapNotNull(questions::get), values, sources)
         val labels = Labels(sources, sources.data.namespaces() + questions.values.flatMap { it.prefixes.entries }.associate { it.key to it.value })
         val meta = buildMeta(template, metaJson, values, labels)
 
@@ -166,6 +167,47 @@ object ContextAssembler {
         }
         return values
     }
+
+    /**
+     * With explicit files nothing has inspected the request, so a value given for a parameter that
+     * names a class is held to that class here, as the model commands hold it: by its types in the
+     * data and the class axioms of the data and the definitions. One reason for each value, with the
+     * number of questions that take it.
+     */
+    private fun checkClasses(template: DeliverableTemplate, asked: List<Question>, values: Map<String, String>, sources: Sources) {
+        val takers = template.parameters.map { null to it } + asked.distinct().flatMap { q -> q.parameters.map { q.iri to it } }
+        val wrong = takers
+            .filter { (_, p) -> p.requiredClass != null && p.variable != "viewpoint" && values[p.variable] != null }
+            .groupBy { (_, p) -> p.variable to p.requiredClass!! }
+            .filterKeys { (variable, required) -> !hasClass(values.getValue(variable), required, sources) }
+        require(wrong.isEmpty()) {
+            wrong.entries.joinToString(" ") { (key, takers) ->
+                val (variable, required) = key
+                val questions = takers.mapNotNull { it.first }.distinct().size
+                "--param $variable=<${values[variable]}> is not of class <$required>" +
+                    if (questions > 1) " (for $questions questions)." else "."
+            }
+        }
+    }
+
+    private fun hasClass(value: String, required: String, sources: Sources): Boolean {
+        val graphs = listOfNotNull(sources.data, sources.definitions)
+        fun objects(subject: String, predicate: String) = graphs.flatMap { graph ->
+            graph.table("SELECT DISTINCT ?o WHERE { <$subject> <$predicate> ?o FILTER(isIRI(?o)) }")
+                .rows.mapNotNull { it.firstOrNull()?.stringValue() }
+        }
+        val pending = ArrayDeque(objects(value, RDF_TYPE))
+        val seen = mutableSetOf<String>()
+        while (pending.isNotEmpty()) {
+            val type = pending.removeFirst()
+            if (type == required) return true
+            if (seen.add(type)) pending.addAll(objects(type, SUBCLASS_OF))
+        }
+        return false
+    }
+
+    private const val RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+    private const val SUBCLASS_OF = "http://www.w3.org/2000/01/rdf-schema#subClassOf"
 
     // -------------------------------------------------------------------------
     // Sections that ask questions

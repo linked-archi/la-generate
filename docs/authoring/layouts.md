@@ -61,7 +61,7 @@ carries:
 | `status` | `answered`, `none-found`, `empty` or `not-asked` |
 | `reason` | Why a question was not asked |
 | `columns`, `rows` | The rows as returned |
-| `displayColumns`, `displayRows` | The rows as a reader sees them: an IRI by its label, a label column folded into its IRI's, a relationship without a name by its type |
+| `displayColumns`, `displayRows` | The rows as a reader sees them: an IRI by its label, a label column folded into its IRI's, a relationship without a name by its ends, "Source → Target" |
 
 A section is also under its `arch:sectionResultKey`, and each question under its own
 `arch:resultKey`. In a model command a question has its `occurrenceId`, and a question asked before
