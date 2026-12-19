@@ -6,7 +6,8 @@
 2. The first section of CHANGELOG.md is that version's: `## <version> — unreleased`, or
    `## <version> — <date>` once it is released.
 3. A file of the distribution named in README.md or under docs/, such as la-generate-0.2.0.zip,
-   has that version.
+   has that version, and so has a release a download address names, such as
+   releases/download/v0.2.0.
 4. With a tag, which the workflow gives when one is pushed: the tag is v<version>, and the
    changelog has the date of the release.
 
@@ -19,6 +20,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMED = re.compile(r"\bla-generate-(\d+\.\d+\.\d+)\b")
+DOWNLOAD = re.compile(r"/releases/download/v(\d+\.\d+\.\d+)\b")
 
 
 def refuse(message):
@@ -60,6 +62,10 @@ def pages(version):
                     refuse(f"{page.relative_to(ROOT).as_posix()}:{number}: names la-generate-{named}, "
                            f"and the build is {version}")
                 checked += 1
+            for named in DOWNLOAD.findall(line):
+                if named != version:
+                    refuse(f"{page.relative_to(ROOT).as_posix()}:{number}: downloads the release v{named}, "
+                           f"and the build is {version}")
     if not checked:
         refuse("README.md and docs/ name no file of the distribution: expected la-generate-<version>.zip")
 
