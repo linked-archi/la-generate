@@ -104,7 +104,8 @@ class ReviewDatasetTest {
         for (extra in listOf(
             """ex:payment am4:qualifiedServing ex:dup . ex:dup a am4:Serving ; arch:source ex:payment ;
                 arch:target ex:shop ; arch:inModel ex:model ; arch:inView ex:c1-change .""",
-            "ex:to-shop <http://www.w3.org/ns/prov#wasGeneratedBy> ex:rule .",
+            "ex:to-shop <https://meta.linked.archi/archimate4/derivation#derivationCertainty> " +
+                "<https://meta.linked.archi/archimate4/derivation#Valid> .",
             "ex:to-shop rdf:reifies <<(ex:payment am4:serves ex:refunds)>> .",
             "ex:node <${vis}view> ex:c1-view ; <${vis}referencesView> ex:r1-view .",
             "ex:node <${vis}view> ex:c1-view . ex:other <${vis}inNode> ex:node ; <${vis}archElement> ex:refunds ."
@@ -114,6 +115,13 @@ class ReviewDatasetTest {
         val multiple = changed("ex:another a arch:Model .").graph
         assertFailsWith<IllegalArgumentException> { model.copy(graph = multiple).dataset(Selection(true), assets) }
         assertFailsWith<IllegalArgumentException> { model.dataset(Selection(false), assets) }
+    }
+
+    @Test fun `a stated relationship with its edit and sources recorded is selected like any other`() {
+        val recorded = select(changed("""ex:to-shop <http://www.w3.org/ns/prov#wasGeneratedBy> ex:edit ;
+                <http://www.w3.org/ns/prov#wasDerivedFrom> ex:adr-57, ex:recording ."""), "c1")
+        assertEquals(select(model, "c1").selected!!.change, recorded.selected!!.change)
+        assertContains(recorded.selected!!.change, base + "to-shop")
     }
 
     @Test fun `model-driven inline results never reuse parser-generated blank node labels`() {

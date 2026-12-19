@@ -7,6 +7,15 @@
 - The GitHub Actions example downloads the ZIP of a release and checks it against
   `SHA256SUMS`, instead of building the tool from the source.
 
+### Fixed
+
+- A review no longer refuses a relationship whose edit or sources are recorded
+  with `prov:wasGeneratedBy` or `prov:wasDerivedFrom`, as la-gram, a converter
+  or an agent record them. A derived relationship is told by its derivation
+  certainty or its derived graph.
+- A refusal gives each reason once, with the number of questions it stops,
+  where a parameter of the wrong class was repeated for each question.
+
 ## 0.2.0 — 2026-12-18
 
 ### Added

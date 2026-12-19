@@ -92,7 +92,10 @@ A review reads the selected types, labels and model membership, the membership o
 views and their viewpoints. A relationship counts only when it is selected itself and has both its
 ends, its direct statement and the qualified link its metamodel declares. Selecting both ends alone
 grants no link. A relationship that is ambiguous, derived or part of a mixed or nested diagram needs
-a separate review. Notes, images, layout data, other links and blank-node attachments are left out.
+a separate review. A derived relationship is one a rule derived: it has a derivation certainty, or is
+kept in a derived graph. Its edit or its sources recorded with PROV, as la-gram, a converter or an
+agent record them, do not make a relationship derived. Notes, images, layout data, other links and
+blank-node attachments are left out.
 
 With the ArchiMate 4.0 Architecture Definition Document, a review asks 11 of the 21 questions:
 the scope of each viewpoint, responsibilities, application dependencies, data access, the count by

@@ -195,10 +195,10 @@ internal class ReviewScopes(private val model: ModelInput, private val definitio
                 definitions.links(link, "unqualifiedForm") == listOf(predicate)
         }
         require(link != null) { "Missing or ambiguous qualified relationship link" }
-        require(graph.filter(member, null, null).none {
-            it.predicate.localName == "derivationCertainty" ||
-                it.predicate.stringValue() in setOf("http://www.w3.org/ns/prov#wasGeneratedBy", "http://www.w3.org/ns/prov#wasDerivedFrom")
-        } && listOf(graph.filter(member, null, null), graph.filter(source, predicate, target),
+        // A rule's derivation is told from what the modeller stated by its certainty and by the graph
+        // a store keeps it in, as the derivation rules define it. Provenance is no such mark: an edit
+        // in la-gram, a conversion and a cited source record it on relationships the modeller stated.
+        require(graph.filter(member, null, null).none { it.predicate.localName == "derivationCertainty" } && listOf(graph.filter(member, null, null), graph.filter(source, predicate, target),
             graph.filter(source, link, member)).none { statements ->
             statements.any { it.context?.stringValue()?.endsWith("/graph/derived") == true }
         }) { "Derived relationships require a separate evidence policy." }

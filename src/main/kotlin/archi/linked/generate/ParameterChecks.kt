@@ -82,7 +82,7 @@ internal class ParameterChecks(private val definitions: Model, private val insta
                 parameter.requiredClass != null -> {
                     val source = if (!template && variable == "viewpoint") definitions else instances
                     if (!hasType(source, iri(value), iri(parameter.requiredClass))) {
-                        report("parameter-type", "Supply an in-scope ?$variable of class ${parameter.requiredClass}.")
+                        report("parameter-type", "Supply a ?$variable of class ${parameter.requiredClass}.")
                     }
                 }
             }

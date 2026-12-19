@@ -89,6 +89,16 @@ class DiagnosticsTest {
         assertEquals(run, earlier.copy(diagnostics = run.diagnostics))
     }
 
+    @Test fun `a refusal names each reason once with the number of questions it stops`() {
+        val wrong = Gap("blocked", "parameter-type", "Supply a ?focus of class ${base}Decision.")
+        val each = (1..5).map { Diagnostic(wrong.copy(section = it % 2 + 1), "s", "o$it", base + "q$it") }
+        val layout = Diagnostic(Gap("blocked", "missing-layout", "Supply the declared layout."))
+        val one = Diagnostic(Gap("blocked", "invalid-select", "Check the SELECT."), "s", "o9", base + "q9")
+        val diagnostics = each + layout + one
+        assertEquals(listOf("Supply a ?focus of class ${base}Decision (for 5 questions).",
+            "Supply the declared layout.", "Check the SELECT."), reasons(diagnostics, diagnostics.map { it.gap }.distinct()))
+    }
+
     @Test fun `allow partial cannot bypass a required binding and the message never widens scope`() {
         val inspection = command("inspect", *review, template = impact, expected = 0).at("/templates/0")
         val rejected = command("generate", *review, "--allow-partial", template = impact, expected = 1)
