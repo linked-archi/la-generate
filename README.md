@@ -74,7 +74,7 @@ Python 3 on PATH.
 
 ```bash
 ./gradlew test shadowJar checkJar checkDistribution checkDocs
-java -jar build/libs/la-generate-0.2.0-all.jar --help
+java -jar build/libs/la-generate-0.3.0-all.jar --help
 ```
 
 `test` checks the bundled fixture hashes and compares generated Core and ArchiMate
@@ -93,7 +93,7 @@ ASCII and a request in an argument file. It records each exit status and digest 
 Windows and holds every document to the bytes written where the ZIP was built:
 
 ```bash
-python3 ci/check_distribution.py la-generate-0.2.0.zip --expect distribution.json
+python3 ci/check_distribution.py la-generate-0.3.0.zip --expect distribution.json
 ```
 
 ### From a checkout, with explicit files
@@ -107,7 +107,7 @@ in `build/example/`.
 ./gradlew shadowJar
 meta=src/test/resources/meta
 am="$meta/modelingLanguages/archimate/4.0"
-java -jar build/libs/la-generate-0.2.0-all.jar \
+java -jar build/libs/la-generate-0.3.0-all.jar \
   --template-file "$am/archimate4-deliverable-templates.ttl" \
   --template-id ArchitectureDefinitionDocument \
   --data "$meta/examples/archimate4-questions-example.ttl" \
