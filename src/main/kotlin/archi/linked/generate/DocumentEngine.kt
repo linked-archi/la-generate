@@ -121,10 +121,10 @@ internal class DocumentEngine(private val inspector: Inspector) {
             val message = if (checked.readiness == "incomplete") {
                 buildString {
                     append("Incomplete evidence.")
-                    checked.gaps.forEach { append(" ${it.message}") }
+                    reasons(checked.diagnostics, checked.gaps).forEach { append(" $it") }
                     append(" Use --allow-partial for a marked draft.")
                 }
-            } else checked.gaps.filterNot { it.draftEligible }.joinToString(" ") { it.message }
+            } else reasons(checked.diagnostics, checked.gaps.filterNot { it.draftEligible }).joinToString(" ")
             throw GenerationFailure(checked.diagnostics, message)
         }
         val metadata = checkedStep("invalid-metadata", "Check --meta. Use a valid date, author or version.") {
@@ -190,3 +190,12 @@ internal class DocumentEngine(private val inspector: Inspector) {
         checkCancellation()
     }
 }
+
+/** Each reason once, in the order it was found, with the number of questions it concerns when it
+ * concerns more than one: one parameter of the wrong class stops every question that takes it. */
+internal fun reasons(diagnostics: List<Diagnostic>, gaps: List<Gap>): List<String> =
+    gaps.map { it.message }.distinct().map { message ->
+        val questions = diagnostics.filter { it.gap.message == message && it.question != null }
+            .map { it.occurrenceId ?: it.question }.distinct().size
+        if (questions > 1) "${message.removeSuffix(".")} (for $questions questions)." else message
+    }
