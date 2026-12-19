@@ -133,9 +133,9 @@ all of them then carry one request.
 
 ## In a GitHub Actions job
 
-A job needs Java 25 and the distribution. This one builds the distribution from the source,
-generates a document from the model of the repository it runs in and keeps it as an artifact. Put
-the tag or commit you have checked in place of `REF`.
+A job needs Java 25 and the distribution. This one downloads the distribution of a release with its
+`SHA256SUMS`, checks the ZIP as the [install page](../install.md) does, generates a document from
+the model of the repository it runs in and keeps the document and its receipt as an artifact.
 
 ```yaml
 jobs:
@@ -147,17 +147,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - uses: actions/checkout@v7
-        with:
-          repository: linked-archi/la-generate
-          ref: REF
-          path: la-generate
-      - name: Build la-generate
-        run: ./gradlew installDist
-        working-directory: la-generate
+      - name: Get la-generate and check it
+        run: |
+          release=https://github.com/linked-archi/la-generate/releases/download/v0.3.0
+          cd "$RUNNER_TEMP"
+          curl -fsSL -O "$release/la-generate-0.3.0.zip" -O "$release/SHA256SUMS"
+          sha256sum --check --ignore-missing SHA256SUMS
+          unzip -q la-generate-0.3.0.zip
+          echo "$RUNNER_TEMP/la-generate-0.3.0/bin" >> "$GITHUB_PATH"
       - name: Generate the document
         run: |
-          export PATH="$PWD/la-generate/build/install/la-generate/bin:$PATH"
           la-generate generate --model architecture/model.trig \
             --template ArchitectureDefinitionDocument --format html \
             --meta "{\"date\":\"$(date -u +%F)\"}" \

@@ -2,6 +2,11 @@
 
 ## 0.3.0 — unreleased
 
+### Changed
+
+- The GitHub Actions example downloads the ZIP of a release and checks it against
+  `SHA256SUMS`, instead of building the tool from the source.
+
 ## 0.2.0 — 2026-12-18
 
 ### Added
