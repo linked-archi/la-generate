@@ -150,7 +150,11 @@ that viewpoint as its one gap.
 2. **Select the members.** The owner keeps an `arch:Catalog` of the changes and, where needed,
    another for the dependencies. Link concepts and relationships to it directly with `arch:inView`.
    Keep each member in one role for each cycle. Include both ends of every selected relationship:
-   `r1` needs Payment API in its context to explain its link to Refunds.
+   `r1` needs Payment API in its context to explain its link to Refunds. A catalogue follows no
+   viewpoint: it is a list of what the review covers, not a view drawn to answer one viewpoint's
+   concerns. The core shapes warn about every view without a viewpoint, so a model with review
+   catalogues has one warning for each of them. Leave it: a viewpoint given only to silence it would
+   let the catalogue pass for a view of that viewpoint.
 3. **Choose the evidence.** Approve specific views for each decision. Split a diagram that shows
    unrelated work. A view can serve two reviews if its members fit both. Tags and folders help to
    find candidates, and neither they nor another view add members to a review.

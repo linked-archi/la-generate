@@ -99,17 +99,17 @@ Concepts with an architecture state (baseline, target, transitional) or an appro
 | Element | Type | State | Approval | Approval from |
 | --- | --- | --- | --- | --- |
 | Claims Portal | Application Component | Target | Proposed | Claims Portal |
-| Aggregation | Aggregation |  | Approved | Claims handling |
-| Aggregation | Aggregation |  | Approved | Claims handling |
-| Aggregation | Aggregation |  | Approved | Claims handling |
-| Aggregation | Aggregation |  | Approved | Claims handling |
+| Baseline → CRM | Aggregation |  | Approved | Claims handling |
+| Baseline → Policy Administration | Aggregation |  | Approved | Claims handling |
+| Target → CRM | Aggregation |  | Approved | Claims handling |
+| Target → Claims Portal | Aggregation |  | Approved | Claims handling |
 | Broker Portal | Application Component |  | Approved | Claims handling |
 | CRM | Application Component |  | Approved | Claims handling |
 | Policy Administration | Application Component |  | Approved | Claims handling |
 | crm | Application Component |  | Approved | Claims handling |
-| Assignment | Assignment |  | Approved | Claims handling |
-| Assignment | Assignment |  | Approved | Claims handling |
-| Assignment | Assignment |  | Approved | Claims handling |
+| Claims Clerk → Handle Claim | Assignment |  | Approved | Claims handling |
+| Customer → Claims Clerk | Assignment |  | Approved | Claims handling |
+| Bank → Bank | Assignment |  | Approved | Claims handling |
 | Bank | Business Actor |  | Approved | Claims handling |
 | Customer | Business Actor |  | Approved | Claims handling |
 | Claims Management | Capability |  | Approved | Claims handling |
@@ -117,7 +117,7 @@ Concepts with an architecture state (baseline, target, transitional) or an appro
 | Customer Data | Data Object |  | Approved | Claims handling |
 | Upgraded CRM | Deliverable |  | Approved | Claims handling |
 | Faster claims | Goal |  | Approved | Claims handling |
-| Influence | Influence |  | Approved | Claims handling |
+| CEO → Faster claims | Influence |  | Approved | Claims handling |
 | Application Server | Node |  | Approved | Claims handling |
 | Baseline | Plateau |  | Approved | Claims handling |
 | Target | Plateau |  | Approved | Claims handling |
@@ -125,24 +125,24 @@ Concepts with an architecture state (baseline, target, transitional) or an appro
 | Unbacked principle | Principle |  | Approved | Claims handling |
 | Handle Claim | Process |  | Approved | Claims handling |
 | Register Claim | Process |  | Approved | Claims handling |
-| Read Access | Read Access |  | Approved | Claims handling |
-| Realization | Realization |  | Approved | Claims handling |
-| Realization | Realization |  | Approved | Claims handling |
-| Realization | Realization |  | Approved | Claims handling |
-| Realization | Realization |  | Approved | Claims handling |
-| Realization | Realization |  | Approved | Claims handling |
-| Realization | Realization |  | Approved | Claims handling |
-| Realization | Realization |  | Approved | Claims handling |
+| CRM → Customer Data | Read Access |  | Approved | Claims handling |
+| Claims settled within 24h → Digital first | Realization |  | Approved | Claims handling |
+| Handle Claim → Claims Management | Realization |  | Approved | Claims handling |
+| CRM upgrade → Upgraded CRM | Realization |  | Approved | Claims handling |
+| Upgraded CRM → CRM | Realization |  | Approved | Claims handling |
+| Handle Claim → Claim Service | Realization |  | Approved | Claims handling |
+| Handle Claim → Claims settled within 24h | Realization |  | Approved | Claims handling |
+| Claims settled within 24h → Faster claims | Realization |  | Approved | Claims handling |
 | Claims settled within 24h | Requirement |  | Approved | Claims handling |
 | Unrealized requirement | Requirement |  | Approved | Claims handling |
 | Bank | Role |  | Approved | Claims handling |
 | Claims Clerk | Role |  | Approved | Claims handling |
 | Claim Service | Service |  | Approved | Claims handling |
 | Orphan Service | Service |  | Approved | Claims handling |
-| Serving | Serving |  | Approved | Claims handling |
-| Serving | Serving |  | Approved | Claims handling |
-| Serving | Serving |  | Approved | Claims handling |
-| Serving | Serving |  | Approved | Claims handling |
+| Cloud Server 1 → Broker Portal | Serving |  | Approved | Claims handling |
+| Claim Service → Customer | Serving |  | Approved | Claims handling |
+| Application Server → CRM | Serving |  | Approved | Claims handling |
+| CRM → Policy Administration | Serving |  | Approved | Claims handling |
 | CEO | Stakeholder |  | Approved | Claims handling |
 | CRM upgrade | Work Package |  | Approved | Claims handling |
 | Hosting | Diagram |  | Approved | Claims handling |
