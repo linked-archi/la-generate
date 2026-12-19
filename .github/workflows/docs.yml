@@ -1,12 +1,18 @@
-# Builds the documentation for every change, in strict mode. From main it also publishes the site to
-# GitHub Pages, once Pages is enabled for the repository with GitHub Actions as its source: until
-# then the site is built and a notice says that it was not published.
+# Builds the documentation for every change, in strict mode. The site on GitHub Pages is the
+# documentation of the latest release, so that its pages name files the releases page has. It is
+# published when the run of "Verify la-generate" for that release's tag passes, which is when the
+# release has its files, and by hand from main. Both build the tree of the latest release's tag, and
+# deploy from main, the one branch the github-pages environment accepts. Until Pages is enabled with
+# GitHub Actions as its source, the site is built and a notice says that it was not published.
 name: Documentation
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_run:
+    workflows: [Verify la-generate]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -18,6 +24,12 @@ concurrency:
 
 jobs:
   build:
+    # Of the runs of "Verify la-generate", only one for a tag that passed: its release is published.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -26,8 +38,23 @@ jobs:
     outputs:
       publish: ${{ steps.pages.outputs.enabled }}
     steps:
+      - name: Choose the latest release to publish
+        id: release
+        if: github.event_name == 'workflow_run' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ] && [ "$VERIFIED_TAG" != "$latest" ]; then
+            echo "::notice::$VERIFIED_TAG is not the latest release, $latest: the site is not published."
+            exit 0
+          fi
+          echo "ref=refs/tags/$latest" >> "$GITHUB_OUTPUT"
+          echo "::notice::The site is built from $latest."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ steps.release.outputs.ref }}
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -40,7 +67,7 @@ jobs:
           mkdocs build --strict
       - name: See whether GitHub Pages is enabled
         id: pages
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: steps.release.outputs.ref != '' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

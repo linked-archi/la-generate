@@ -46,8 +46,9 @@ To build it from source, run `./gradlew distZip`. It appears in `build/distribut
 
 ## Documentation
 
-The documentation is published at <https://linked-archi.github.io/la-generate/>. Its pages are in
-[`docs/`](docs/index.md), and in the distribution ZIP.
+The documentation of the latest release is published at
+<https://linked-archi.github.io/la-generate/>. Its pages are in [`docs/`](docs/index.md), and in the
+distribution ZIP.
 
 | To | Read |
 |---|---|
@@ -140,9 +141,12 @@ listed in `ci/check_docs.py` is run, in order, in a copy of the distribution's e
 example there so that it runs from the distribution directory, and fence one that is only an
 illustration as `sh`. Links between pages have to name a file.
 
-The Documentation workflow builds the site for every change and publishes it from `main` once
-GitHub Pages is enabled for the repository. The site loads nothing from another host: no web
-fonts, no `repo_url`.
+The Documentation workflow builds the site for every change. It publishes the pages of the latest
+release, so that the files they name are on the releases page: when the verification of a release
+tag passes, which is when the release has its files, and when the workflow is run by hand on
+`main`. Both build the tree of the latest release's tag, so a change to the pages reaches the site
+with the next release. Publishing needs GitHub Pages enabled for the repository, with GitHub
+Actions as its source. The site loads nothing from another host: no web fonts, no `repo_url`.
 
 ### Check the full catalogue
 
