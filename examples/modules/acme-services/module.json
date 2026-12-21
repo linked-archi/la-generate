@@ -1,0 +1,12 @@
+{
+  "id": "acme-services",
+  "version": "1.0.0",
+  "requires": ["meta-core"],
+  "assets": [
+    {"file": "acme-services-metamodel.ttl", "namespace": "https://example.org/acme-services/metamodel#"},
+    {"file": "acme-services-onto.ttl", "namespace": "https://example.org/acme-services/onto#"},
+    {"file": "acme-services-questions.ttl", "namespace": "https://example.org/acme-services/questions#"},
+    {"file": "acme-services-deliverable-templates.ttl", "namespace": "https://example.org/acme-services/deliverable-templates#"}
+  ],
+  "review": {"questions": ["https://example.org/acme-services/questions#services"], "selects": ["f86942cef416957b2298d053b2413e30dfe68d2b7c4045bfd80dfe401410fd90"]}
+}

@@ -1,10 +1,11 @@
 # Commands and options
 
-la-generate is called in one of two ways, which cannot be mixed.
+la-generate is called in one of these ways, which cannot be mixed.
 
 | Call | Reads | Use it to |
 | --- | --- | --- |
 | `la-generate list`, `inspect`, `generate`, `render` | One model, and the verified definitions | Find out what a model supports and issue documents |
+| `la-generate module check` | The folder of a module of your own, and the verified definitions | Check a module before you publish it |
 | `la-generate` with `--template-file` and `--data` | The files or the endpoint you name | Try a template or a layout while you write it |
 
 An option written for the other way exits 2 with a line that says where it belongs. Every command
@@ -23,6 +24,7 @@ Usage: la-generate list [-hV] [--json] [--whole-model] [--assets=<stage>]
                         [--manifest=<manifest>] --model=<file>
                         [--project=<project>] [--scope-file=<scopeFile>]
                         [--section=<section>] [--template=<template>]
+                        [--module=FOLDER]... [--module-sha256=id=SHA256]...
                         [--param=name=IRI]...
 Check deliverable readiness offline without executing document queries.
       --assets=<stage>      Verified stage containing inventory.json and tree/
@@ -33,6 +35,10 @@ Check deliverable readiness offline without executing document queries.
       --json                Write the machine-readable report
       --manifest=<manifest> Metamodel IRI for a model lacking conformance
       --model=<file>        Local RDF model file
+      --module=FOLDER       A module of your own, its folder. Repeatable.
+      --module-sha256=id=SHA256
+                            Refuse the run unless the module has this digest.
+                              Repeatable.
       --param=name=IRI      Repeat for distinct names. Use model=IRI to select
                               a model.
       --project=<project>   Project IRI
@@ -56,6 +62,7 @@ Usage: la-generate inspect [-hV] [--json] [--whole-model] [--assets=<stage>]
                            [--manifest=<manifest>] --model=<file>
                            [--project=<project>] [--scope-file=<scopeFile>]
                            [--section=<section>] [--template=<template>]
+                           [--module=FOLDER]... [--module-sha256=id=SHA256]...
                            [--param=name=IRI]...
 Check deliverable readiness offline without executing document queries.
       --assets=<stage>      Verified stage containing inventory.json and tree/
@@ -66,6 +73,10 @@ Check deliverable readiness offline without executing document queries.
       --json                Write the machine-readable report
       --manifest=<manifest> Metamodel IRI for a model lacking conformance
       --model=<file>        Local RDF model file
+      --module=FOLDER       A module of your own, its folder. Repeatable.
+      --module-sha256=id=SHA256
+                            Refuse the run unless the module has this digest.
+                              Repeatable.
       --param=name=IRI      Repeat for distinct names. Use model=IRI to select
                               a model.
       --project=<project>   Project IRI
@@ -90,6 +101,7 @@ Usage: la-generate generate [-hV] [--allow-partial] [--json] [--whole-model]
                             [--meta=<meta>] --model=<file> -o=<output>
                             [--project=<project>] [--scope-file=<scopeFile>]
                             [--section=<section>] [--template=<template>]
+                            [--module=FOLDER]... [--module-sha256=id=SHA256]...
                             [--param=name=IRI]...
 Generate one deliverable from the local model and verified assets.
       --allow-partial       Allow a marked draft for known evidence gaps (exit
@@ -103,6 +115,10 @@ Generate one deliverable from the local model and verified assets.
       --manifest=<manifest> Metamodel IRI for a model lacking conformance
       --meta=<meta>         JSON with date (YYYY-MM-DD), author or version
       --model=<file>        Local RDF model file
+      --module=FOLDER       A module of your own, its folder. Repeatable.
+      --module-sha256=id=SHA256
+                            Refuse the run unless the module has this digest.
+                              Repeatable.
   -o, --output=<output>     Destination document or JSON result
       --param=name=IRI      Repeat for distinct names. Use model=IRI to select
                               a model.
@@ -129,6 +145,8 @@ Generate one deliverable from the local model and verified assets.
 | `--allow-partial` | Write a marked draft where evidence is missing. Exit 3. |
 | `--json` | Print the receipt on the standard output, or the refusal on the error stream. |
 | `--assets` | A [stage](../guide/other-metamodels.md) of other definitions. |
+| `--module` | The folder of a [module of your own](#module-check). Its files are read only when the model conforms to a metamodel it defines. Also on `list`, `inspect` and `render`. |
+| `--module-sha256` | `id=SHA256`: refuse the run unless that module has the digest `module check` printed. Also on `list`, `inspect` and `render`. |
 | `--manifest` | The metamodel's IRI, for a model that does not state it. |
 
 ## render
@@ -139,7 +157,8 @@ See [Keep the result and write it again](../guide/saved-results.md).
 ```text title="la-generate render --help"
 Usage: la-generate render [-hV] [--allow-partial] [--json] [--assets=<stage>]
                           [--format=<format>] -o=<output> --result=<result>
-                          [--sha256=<digest>]
+                          [--sha256=<digest>] [--module=FOLDER]...
+                          [--module-sha256=id=SHA256]...
 Write a saved structured result as Markdown or HTML, without the model.
       --allow-partial     Allow a marked draft from a partial result (exit 3)
       --assets=<stage>    Verified stage containing inventory.json and tree/,
@@ -147,6 +166,11 @@ Write a saved structured result as Markdown or HTML, without the model.
       --format=<format>   Document format: markdown (default) or html
   -h, --help              Show this help message and exit.
       --json              Write the machine-readable receipt
+      --module=FOLDER     A module of your own the result was generated with,
+                            its folder. Repeatable.
+      --module-sha256=id=SHA256
+                          Refuse the run unless the module has this digest.
+                            Repeatable.
   -o, --output=<output>   Destination document
       --result=<result>   Structured result that generate wrote with --format
                             json
@@ -154,6 +178,65 @@ Write a saved structured result as Markdown or HTML, without the model.
                             file is refused.
   -V, --version           Print version information and exit.
 ```
+
+## module check
+
+Checks the folder of a module of your own as a run would read it, without a model, and prints its
+files and the digest to publish with it. It writes nothing. See
+[Release your own module](../authoring/modules.md).
+
+```text title="la-generate module check --help"
+Usage: la-generate module check [-hV] [--json] [--assets=<stage>]
+                                [--module=FOLDER]... FOLDER
+Check a module's folder as a run would read it, without a model. Print its
+files and the digest to publish.
+      FOLDER             The module's folder, which holds its module.json
+      --assets=<stage>   Verified stage containing inventory.json and tree/
+  -h, --help             Show this help message and exit.
+      --json             Write the machine-readable report
+      --module=FOLDER    Another module this one requires, its folder.
+                           Repeatable.
+  -V, --version          Print version information and exit.
+```
+
+A module is a folder with a `module.json`, the Turtle files its `assets` name and the layouts
+(`.hbs`) under it. Other files of the folder, a README or a hidden file, are not the module's.
+Give the module to `list`, `inspect`, `generate` and `render` with `--module`, and with
+`--module` to `module check` any other module it requires.
+
+| Field of `module.json` | Holds |
+| --- | --- |
+| `id` | The module's name: letters, digits, `.`, `_` and `-`. Not `meta-…`, which names Meta's modules. |
+| `version` | The module's version, such as `1.0.0` |
+| `requires` | The Meta modules it builds on, by id, such as `meta-archimate` |
+| `assets` | Each Turtle file, as `file`, with the `namespace` it describes. One of them is the manifest, a file ending in `-metamodel.ttl`. |
+| `review` | The module's own questions, as `questions`, and the SHA-256 of inline SELECTs, as `selects`, that a project review may ask |
+
+The check refuses a module that describes an IRI outside its namespaces, or any in
+`https://meta.linked.archi/`, a file that is missing, hidden, a link or outside the folder, and
+what a run would refuse in its templates, questions and layouts. What depends on a model, its
+members, views and the values of parameters, is left to the run.
+
+The listing has one line for each file, `<sha256>  <path>`, sorted by path. The module's digest is
+the SHA-256 of the listing, so it can be computed again without la-generate (with `shasum -a 256`
+in place of `sha256sum` on macOS):
+
+```sh
+cd acme-services
+sha256sum module.json *.ttl layouts/*.hbs | LC_ALL=C sort -k 2 | sha256sum
+```
+
+A run that reads a module names it in the issue block, after the Assets line, as
+``- Module acme-services 1.0.0 `<digest>` ``, and its digest is part of the request ID: another
+version, or the same version with one file changed, is another request. A module given that the
+model does not use is not named and changes nothing. A saved result records the modules it read
+under `inspection.modules`, and `render` refuses it unless each is given with the same digest.
+
+In a project review, a module's `review` lets the review ask the module's own questions it names,
+and the inline SELECTs it names in the module's own templates. Without it they are not asked, as a
+question that needs a whole-model review. Once a module's approval let a review ask something, the
+issue block names whose approvals did, as `- Review approvals: distribution, acme-services 1.0.0`,
+and the receipt lists them as `reviewApprovals`.
 
 ## Without a command
 
@@ -213,6 +296,7 @@ Commands:
   generate  Generate one deliverable from the local model and verified assets.
   render    Write a saved structured result as Markdown or HTML, without the
               model.
+  module    Work with a module of an organization's own.
 ```
 
 ## Exit codes

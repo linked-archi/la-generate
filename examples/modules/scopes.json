@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "model": "https://example.org/acme/model",
+  "cycles": [
+    {
+      "project": "https://example.org/acme/booking-rework",
+      "cycle": "https://example.org/acme/b1",
+      "owner": "Booking architect",
+      "approver": "Service steward",
+      "changeCatalog": "https://example.org/acme/booking-changes",
+      "views": []
+    }
+  ]
+}

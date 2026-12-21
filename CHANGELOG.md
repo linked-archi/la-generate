@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.4.0 — unreleased
+
+### Added
+
+- Modules of an organization's own: a folder with `module.json`, the Turtle
+  files it names and its layouts, given with `--module` to `list`, `inspect`,
+  `generate` and `render`. Its digest, the SHA-256 of the listing of its files,
+  is computed at every run and can be computed again with `sha256sum`;
+  `--module-sha256 id=SHA256` refuses any other.
+- `la-generate module check FOLDER` checks a module without a model and prints
+  its files and its digest.
+- The issue block names each module a run read, with its version and digest,
+  and the digest is part of the request ID. A saved result names the modules
+  as `inspection.modules`; `render` needs each of them at the same digest.
+- `review` in `module.json` approves the module's own questions, and the
+  inline SELECTs of its own templates, for a project review. A review that a
+  module's approval let ask names whose approvals did, in the issue block and
+  as `reviewApprovals` in the receipt.
+- "Release your own module", with the example in `examples/modules`.
+
+### Fixed
+
+- A section placed under its result key holds its `questions`, `viewpoint` and
+  `views`, as the layouts page says, not only the keys of its questions.
+- A layout that reads a section by a path, such as `inventory.questions`, is no
+  longer refused as leaving the section out.
+- A question that needs an ontology no metamodel of the model loads says what
+  loads it in the model commands, in place of the address of a file.
+
 ## 0.3.0 — 2026-12-21
 
 ### Changed

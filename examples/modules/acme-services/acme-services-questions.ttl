@@ -1,0 +1,32 @@
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix arch: <https://meta.linked.archi/core#> .
+@prefix :     <https://example.org/acme-services/questions#> .
+
+<https://example.org/acme-services/questions#>
+    a arch:QuestionSet ;
+    skos:prefLabel "Acme service questions"@en ;
+    sh:declare
+        [ sh:prefix "arch" ; sh:namespace "https://meta.linked.archi/core#"^^xsd:anyURI ],
+        [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ],
+        [ sh:prefix "acme" ; sh:namespace "https://example.org/acme-services/onto#"^^xsd:anyURI ] .
+
+:services
+    a                    arch:ModelQuestion, sh:SPARQLSelectExecutable ;
+    dcterms:identifier   "acme-services/services" ;
+    skos:prefLabel       "Which services does the model hold?"@en ;
+    arch:answers         "One row per service, with its name."@en ;
+    arch:resultIsFinding false ;
+    arch:requiresDataset arch:ModelDataset ;
+    arch:resultKey       "services" ;
+    arch:defaultLimit    200 ;
+    sh:parameter [ sh:path arch:model ; sh:name "model" ; sh:class arch:Model ; sh:optional true ; sh:order 1 ] ;
+    sh:prefixes          <https://example.org/acme-services/questions#> ;
+    sh:select """
+        SELECT ?service ?label WHERE {
+          ?service arch:inModel ?model ; a acme:Service ; skos:prefLabel ?label .
+        }
+        ORDER BY ?label
+    """ .

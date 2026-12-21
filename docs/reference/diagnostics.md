@@ -48,7 +48,8 @@ as blocking: later versions can add codes.
 | Code | Raised when |
 | --- | --- |
 | `missing-view` | No view of the selection follows a viewpoint the template presents |
-| `query-policy` | No project review asks this question |
+| `query-policy` | No project review asks this question: neither the distribution nor a module given approves it |
+| `dataset` | A question reads an ontology that the model's metamodels, and the manifests they import, do not load |
 | `selection-required` | A review index was given without a project and cycle, or `--whole-model` |
 | `missing-parameter`, `invalid-parameter`, `unknown-parameter` | An input is missing, has a wrong value or is not one the template declares |
 | `format` | The template does not declare the format |
@@ -56,7 +57,8 @@ as blocking: later versions can add codes.
 | `derived-relationship` | A relationship in the review's catalogues was derived by a rule: it needs a [separate review](../guide/reviews.md#what-a-review-can-establish) |
 | `query-failed` | A query failed or passed its own limits |
 | `run-limit`, `output-limit`, `worker-failed` | A [limit](limits.md) of the run or of the document was passed, or the worker failed |
-| `invalid-result`, `changed-assets` | `render` was given a result that disagrees with itself, or one made from other definitions |
+| `invalid-module`, `module-namespace`, `module-changed`, `module-digest` | A module's folder or `module.json` cannot be used, it describes an IRI outside its namespaces, a file changed while it was read, or it has another digest than `--module-sha256` gives |
+| `invalid-result`, `changed-assets` | `render` was given a result that disagrees with itself, or one made from other definitions or modules |
 
 ### An example
 

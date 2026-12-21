@@ -155,7 +155,8 @@ data class SectionAnswers(
 
     /** The section under its result key: also each question under its own arch:resultKey. */
     fun toKeyedMap(rows: List<Map<String, String?>>?): Map<String, Any?> = buildMap {
-        putAll(toMap())
+        // Not the builder's own toMap(), which copies the empty map being built.
+        putAll(this@SectionAnswers.toMap())
         questions.forEach { answer -> answer.resultKey?.let { key -> putIfAbsent(key, answer.toMap()) } }
         rows?.let { put("rows", it) }
     }

@@ -8,6 +8,8 @@ single JAR. Each request has its own counters.
 | Model file | 64 MiB |
 | Review index | 8 MiB |
 | Each file of an `--assets` stage | 64 MiB |
+| A module's `module.json` | 1 MiB |
+| Each other file of a module | 64 MiB |
 | Saved result given to `render` | 64 MiB |
 | Each `SELECT` or `ASK` | 30 seconds. A `SELECT` also has limits of 10,000 rows and 16 MiB of RDF values. |
 | All `SELECT`s of a run together | 100,000 rows, 1,000,000 cells and 64 MiB of RDF values, with those of inspection, of definition lookups and of labels |

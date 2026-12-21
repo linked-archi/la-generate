@@ -21,9 +21,14 @@ internal open class CatalogueCommand(private val inspecting: Boolean) : Callable
     var stage: File? = null
     @Option(names = ["--manifest"], description = ["Metamodel IRI for a model lacking conformance"])
     var manifest: String? = null
+    @Option(names = ["--module"], paramLabel = "FOLDER", description = ["A module of your own, its folder. Repeatable."])
+    var moduleFolders: MutableList<File> = mutableListOf()
+    @Option(names = ["--module-sha256"], paramLabel = "id=SHA256", description = ["Refuse the run unless the module has this digest. Repeatable."])
+    var moduleDigests: MutableList<String> = mutableListOf()
     @Option(names = ["--param"], paramLabel = "name=IRI", description = ["Repeat for distinct names. Use model=IRI to select a model."])
     var arguments: MutableList<String> = mutableListOf()
     protected lateinit var params: Map<String, String>
+    protected lateinit var pins: Map<String, String>
     @Option(names = ["--template"], description = ["Template IRI or unambiguous local name"])
     var template: String? = null
     @Option(names = ["--format"], description = ["Document format (markdown, html) or structured result (json)"])
@@ -50,6 +55,7 @@ internal open class CatalogueCommand(private val inspecting: Boolean) : Callable
         if (!inspecting && (template != null || section != null)) {
             throw ParameterException(cli, "Use inspect to choose a template or section")
         }
+        pins = modulePins(moduleDigests) { throw ParameterException(cli, it) }
         return cli.reporting(json, "invalid-template", "Check the template and its dependencies with inspect.") {
             dispatch() ?: inspect()
         }
@@ -67,8 +73,10 @@ internal open class CatalogueCommand(private val inspecting: Boolean) : Callable
         val model = checkedStep("invalid-model", "Check the local RDF file, --param model=IRI and metamodel declaration.") {
             ModelInput.read(file, params["model"], manifest)
         }
-        val inspector = checkedStep("missing-asset", "Check the selected metamodel and verified asset inventory.") {
-            Inspector(MetaAssets.open(stage), model)
+        val modules = readModules(moduleFolders, pins)
+        val inspector = checkedStep("missing-asset",
+            "Check the selected metamodel, the verified asset inventory and the modules given with --module.") {
+            Inspector(MetaAssets.open(stage, modules), model)
         }
         val scope = checkedStep("invalid-scope", "Check the scope index, --project and --cycle. Reserve --whole-model for a separately authorised review.") {
             ReviewScopes(model, inspector.definitions.graph).select(scopeFile, project, cycle, whole, inspecting)
@@ -125,14 +133,16 @@ internal class DocumentCommand(private val worker: GenerationWorker? = null) : C
     var meta: String? = null
 
     override fun dispatch(): Int? {
-        separateOutput(output, listOfNotNull(file, scopeFile), stage,
-            "Choose an output separate from the model, scope index and asset stage.")
+        separateOutput(output, listOfNotNull(file, scopeFile), listOfNotNull(stage) + moduleFolders,
+            "Choose an output separate from the model, scope index, asset stage and modules.")
         if (worker == null) return null
         // Forward parsed options, never the final destination or an unexpanded @file.
         val options = buildList {
             add("--model=${file.path}")
             add("--template=${requireNotNull(template)}")
             stage?.let { add("--assets=${it.path}") }
+            for (folder in moduleFolders) add("--module=${folder.path}")
+            for ((id, digest) in pins) add("--module-sha256=$id=$digest")
             manifest?.let { add("--manifest=$it") }
             format?.let { add("--format=$it") }
             section?.let { add("--section=$it") }
@@ -159,7 +169,7 @@ internal class DocumentCommand(private val worker: GenerationWorker? = null) : C
         }
         val checked = run.inspection.templates.single()
         return spec.commandLine().issued(json, output, artifact, run.runId, run.state, run.format, run.policy,
-            run.questions, run.unavailable, checked.gaps, checked.diagnostics)
+            run.questions, run.unavailable, checked.gaps, checked.diagnostics, approvals = run.approvals)
     }
 }
 
@@ -184,12 +194,12 @@ internal inline fun CommandLine.reporting(json: Boolean, code: String, remedy: S
     if (failure.unsupported) 4 else 1
 }
 
-/** The destination is never one of the inputs, nor a file of the asset stage. */
-internal fun separateOutput(output: File, inputs: List<File>, stage: File?, remedy: String) = checkedStep("output", remedy) {
+/** The destination is never one of the inputs, nor a file of the asset stage or of a module. */
+internal fun separateOutput(output: File, inputs: List<File>, folders: List<File>, remedy: String) = checkedStep("output", remedy) {
     val target = output.canonicalFile.toPath()
     require(inputs.none {
         target == it.canonicalFile.toPath() || (Files.exists(target) && Files.isSameFile(it.toPath(), target))
-    } && stage?.let { target.startsWith(it.canonicalFile.toPath()) } != true) { remedy }
+    } && folders.none { target.startsWith(it.canonicalFile.toPath()) }) { remedy }
 }
 
 /** Hand the parsed request to the worker, never the final destination or an unexpanded @file,
@@ -211,16 +221,19 @@ internal fun CommandLine.supervise(
 }
 
 /** The receipt of an issued document: its request, state and coverage, and the size and digest
- * of the file. [result] is the digest of the saved result a document was rendered from. */
+ * of the file. [result] is the digest of the saved result a document was rendered from.
+ * [approvals] names whose approvals let a review ask its questions, where a module's did. */
 internal fun CommandLine.issued(
     json: Boolean, output: File, artifact: Artifact, runId: String, state: String, format: String, policy: String,
-    questions: Int, unavailable: Int, gaps: List<Gap>, diagnostics: List<Diagnostic>, result: String? = null
+    questions: Int, unavailable: Int, gaps: List<Gap>, diagnostics: List<Diagnostic>, result: String? = null,
+    approvals: List<String> = emptyList()
 ): Int {
     val receipt = linkedMapOf<String, Any?>(
         "version" to 1, "runId" to runId, "state" to state, "format" to format, "policy" to policy,
         "sha256" to artifact.sha256, "bytes" to artifact.bytes, "questions" to questions,
         "unavailable" to unavailable, "gaps" to gaps, "diagnostics" to diagnostics)
     result?.let { receipt["result"] = it }
+    if (approvals.isNotEmpty()) receipt["reviewApprovals"] = approvals
     out.println(if (json) ObjectMapper().writeValueAsString(receipt)
         else "$state [$format] ${output.path} · $unavailable questions not asked")
     return if (state == "partial") 3 else 0

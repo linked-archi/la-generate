@@ -41,6 +41,7 @@ la-generate generate --model out/returns.trig \
 | `questions`, `unavailable` | How many questions the document asks, and how many were not asked. |
 | `gaps` | What makes the document a draft. Empty for a complete one. |
 | `diagnostics` | Every gap and every declared exclusion, with its section and question. |
+| `reviewApprovals` | In a review that a [module](../authoring/modules.md)'s approval let ask a question: whose approvals did. |
 
 Check the file against its receipt before publishing it.
 
@@ -149,12 +150,12 @@ jobs:
           java-version: '25'
       - name: Get la-generate and check it
         run: |
-          release=https://github.com/linked-archi/la-generate/releases/download/v0.3.0
+          release=https://github.com/linked-archi/la-generate/releases/download/v0.4.0
           cd "$RUNNER_TEMP"
-          curl -fsSL -O "$release/la-generate-0.3.0.zip" -O "$release/SHA256SUMS"
+          curl -fsSL -O "$release/la-generate-0.4.0.zip" -O "$release/SHA256SUMS"
           sha256sum --check --ignore-missing SHA256SUMS
-          unzip -q la-generate-0.3.0.zip
-          echo "$RUNNER_TEMP/la-generate-0.3.0/bin" >> "$GITHUB_PATH"
+          unzip -q la-generate-0.4.0.zip
+          echo "$RUNNER_TEMP/la-generate-0.4.0/bin" >> "$GITHUB_PATH"
       - name: Generate the document
         run: |
           la-generate generate --model architecture/model.trig \

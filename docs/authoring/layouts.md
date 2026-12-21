@@ -35,7 +35,7 @@ left out, though it cannot show that every cell reached the output. An HTML docu
 with an HTML doctype or an `<html>` tag.
 
 In the model commands the layout comes from the verified definitions: the one the template declares
-there, or the bundled one. Give your own with a [stage](../guide/other-metamodels.md).
+there, or the bundled one. Give your own in a [module](modules.md).
 
 ## The context of a section query
 

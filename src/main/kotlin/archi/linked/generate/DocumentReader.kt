@@ -34,12 +34,21 @@ internal data class RecordedRun(
 internal class SavedResult(
     val run: RecordedRun, val section: Int?, val template: String, val manifests: List<String>,
     val inventory: String, val assets: Map<String, String>, val context: RenderContext,
-    private val model: String, private val modelDigest: String, private val review: Review?
+    private val model: String, private val modelDigest: String, private val review: Review?,
+    /** The organization's modules the run read. Rendering needs each of them with the same digest. */
+    val modules: List<RecordedModule> = emptyList()
 ) {
     val policy = if (review == null) "whole-model" else "review-v1"
 
-    fun facts(renderer: String) = IssueFacts(run.state, section, model, modelDigest, template, review, run.gaps,
-        run.id, inventory, run.generator, renderer.takeIf { it != run.generator }, run.excluded)
+    /** The questions the run asked, and the digests of the inline SELECTs it ran: what a review's
+     * approvals had to allow. */
+    val asked get() = run.sections.flatMap { it.results }
+        .filter { it.status != AnswerStatus.NOT_ASKED }.mapNotNull { it.question }
+    val selects get() = run.sections.flatMap { it.results }.mapNotNull { it.queryDigest }
+
+    fun facts(renderer: String, approvals: List<String> = emptyList()) = IssueFacts(run.state, section, model,
+        modelDigest, template, review, run.gaps, run.id, inventory, run.generator,
+        renderer.takeIf { it != run.generator }, run.excluded, modules, approvals)
 }
 
 /** Read the document itself. A CLI receipt, error, or later major version is not a document.
@@ -236,7 +245,8 @@ internal object DocumentReader {
             inspection.texts("manifests").onEach { iri(it) },
             inspection.hash("inventory"), inspection.entries("assets").strings(),
             RenderContext(shown, metadata, shownRows, shownAnswers, shownColumns),
-            inspection.text("model"), inspection.hash("modelDigest"), review)
+            inspection.text("model"), inspection.hash("modelDigest"), review,
+            modules(inspection, inspection.entries("assets").strings()))
     }
 
     /** The answer as its layout shows it. The typed cells were read with the run and stay there. */
@@ -336,6 +346,7 @@ internal object DocumentReader {
         val assets = inspection.entries("assets").strings()
         require(assets.isNotEmpty() && assets.values.all(sha::matches)) { "Invalid asset lock." }
         require(bindings["model"] == inspection.text("model")) { "Model binding disagrees with the lock." }
+        val modules = modules(inspection, assets)
         return DocumentIds.run(
             format = "json", policy = policy, excerpt = excerpt,
             modelDigest = inspection.hash("modelDigest"), bindings = bindings, indexDigest = index, review = selection,
@@ -344,7 +355,24 @@ internal object DocumentReader {
             revisions = inspection.entries("revisions").strings(), assets = assets, template = template.text("iri"),
             plan = sections.map { section -> section.id to section.results.map { it.id } },
             date = meta.text("date"), author = if (meta.has("author")) meta.text("author") else null,
-            documentVersion = meta.text("version")
+            documentVersion = meta.text("version"), modules = modules
         )
+    }
+
+    /** The modules a run read, in the order of their ids. A run that read none does not name the
+     * field. They are the modules whose files the asset lock holds, no more and no fewer. */
+    private fun modules(inspection: JsonNode, assets: Map<String, String>): List<RecordedModule> {
+        val modules = if (!inspection.has("modules")) emptyList() else inspection.items("modules").map { module ->
+            require(module.isObject && module.keys() == setOf("id", "version", "sha256")) { "Invalid module." }
+            RecordedModule(module.text("id").also { require(Module.NAME.matches(it)) { "Invalid module id." } },
+                module.text("version").also { require(Module.VERSION.matches(it)) { "Invalid module version." } },
+                module.hash("sha256"))
+        }.also { require(it.isNotEmpty()) { "Expected a module in modules." } }
+        val ids = modules.map { it.id }
+        require(ids == ids.distinct().sorted()) { "Expected each module once, in the order of their ids." }
+        val read = assets.keys.filter { it.startsWith("modules/") }
+            .map { it.removePrefix("modules/").substringBefore('/') }.toSortedSet()
+        require(read == ids.toSortedSet()) { "The modules differ from the files the run read." }
+        return modules
     }
 }

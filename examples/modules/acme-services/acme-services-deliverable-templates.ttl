@@ -1,0 +1,27 @@
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix arch:   <https://meta.linked.archi/core#> .
+@prefix archdt: <https://meta.linked.archi/core-deliverable-templates#> .
+@prefix acmeq:  <https://example.org/acme-services/questions#> .
+@prefix :       <https://example.org/acme-services/deliverable-templates#> .
+
+:ServiceBrief
+    a                      arch:DeliverableTemplate ;
+    skos:prefLabel         "Service Brief"@en ;
+    skos:definition        "The services of the model, for Acme's service owners."@en ;
+    arch:templateResource  "layouts/service-brief.md.hbs"^^xsd:anyURI ;
+    arch:templateHasFormat archdt:MarkdownFormat, archdt:HTMLFormat ;
+    arch:templateHasSection :SB-S1, :SB-S2 .
+
+:SB-S1 a arch:TemplateSection ; arch:sectionOrder 1 ;
+    skos:prefLabel "Services"@en ;
+    arch:sectionAsks ( acmeq:services ) ;
+    arch:sectionResultKey "inventory" .
+
+:SB-S2 a arch:TemplateSection ; arch:sectionOrder 2 ;
+    skos:prefLabel "Service count"@en ;
+    arch:sectionResultKey "count" ;
+    arch:sectionQuery """
+        PREFIX acme: <https://example.org/acme-services/onto#>
+        SELECT (COUNT(DISTINCT ?service) AS ?services) WHERE { ?service a acme:Service }
+    """ .

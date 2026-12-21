@@ -73,9 +73,9 @@ belongs.
 
 | With explicit files | With a model command |
 | --- | --- |
-| `--data`, `--data-files` | `--model FILE` for the model. The metamodel, viewpoints and questions come from the verified definitions. |
+| `--data`, `--data-files` | `--model FILE` for the model. The metamodel, viewpoints and questions come from the verified definitions, and your own from a [module](modules.md) given with `--module`. |
 | `--template-file`, `--template-id` | `--template NAME`. The template is found through the metamodel the model conforms to, or `--manifest IRI`. |
-| `--hbs`, `--templates-dir` | The layout the template declares in the verified definitions, or the bundled one. Use `--assets DIR` for your own. |
+| `--hbs`, `--templates-dir` | The layout the template declares in the verified definitions, or the bundled one. Put your own in your [module](modules.md). |
 | `--param name=IRI` | The same. The template's declaration is checked before any query runs. |
 | `--params JSON` | `--param name=IRI`, once for each input. |
 | `--format all`, `--output-dir` | One format for each run, with `--format` and `--output`. |

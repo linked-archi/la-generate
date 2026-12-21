@@ -21,7 +21,7 @@ request gives the same bytes, and so the same SHA-256, on Linux, macOS and Windo
 | `generator` | The build that asked the questions. Optional, and no part of `runId`: another build can repeat the request. |
 | `format`, `policy`, `section` | The format, the review policy if a review was selected, and the section of an excerpt |
 | `questions`, `unavailable` | How many questions the document asks, and how many were not asked |
-| `inspection` | The resolved scope, the digests of the model and the index, the revisions and digests of the definitions, and the template with its sections, evidence and diagnostics |
+| `inspection` | The resolved scope, the digests of the model and the index, the revisions and digests of the definitions, the template with its sections, evidence and diagnostics, and `modules`: each [module](../authoring/modules.md) the run read, with its `id`, `version` and `sha256`, where there is one |
 | `context` | The document: `context.sections` in order, and `context.answers` by section key |
 
 ## Answers
@@ -48,7 +48,7 @@ Version 1 has three optional identifiers. Each is a lowercase SHA-256 digest.
 
 | Field | Where | Meaning |
 | --- | --- | --- |
-| `runId` | The top level of the result, and the receipt of any complete or partial run | The recorded request. Its inputs are the model and asset digests, the review, the bindings, the format, the selected section, the ordered plan and the metadata. |
+| `runId` | The top level of the result, and the receipt of any complete or partial run | The recorded request. Its inputs are the model and asset digests, the review, the bindings, the format, the selected section, the ordered plan, the metadata and the digest of each module read. |
 | `sectionId` | Each planned section and its entry in `context.sections` | The template IRI and the section's result key. The same section keeps its identifier across reviews and excerpts. |
 | `occurrenceId` | Each entry of `context.answers[key].questions` | The section, the position counted from one and the question IRI. A repeated question and one that was not asked each have one. |
 | `occurrenceId` | The planned section and the `context.sections` entry of an inline `SELECT` | The section and the digest of the query. Use the section's `resultKey` to find its columns and rows. |

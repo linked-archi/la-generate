@@ -3,8 +3,8 @@
 The same request gives the same bytes on every platform. Run it where the distribution is built
 with --write, and on each other platform with --expect and the file that was written:
 
-    python ci/check_distribution.py build/distributions/la-generate-0.3.0.zip --write outcomes.json
-    python ci/check_distribution.py la-generate-0.3.0.zip --expect outcomes.json
+    python ci/check_distribution.py build/distributions/la-generate-0.4.0.zip --write outcomes.json
+    python ci/check_distribution.py la-generate-0.4.0.zip --expect outcomes.json
 
 The ZIP is unpacked under a long path with a space in it. A directory that is already unpacked
 is used where it is. With --keep, what each request printed and wrote is copied into a directory,
@@ -67,6 +67,7 @@ class Distribution:
         self.work = work
         self.keep = keep
         self.reviews = root / "examples" / "reviews"
+        self.modules = root / "examples" / "modules"
         self.launcher = root / "bin" / ("la-generate.bat" if WINDOWS else "la-generate")
         self.requests = 0
         self.outcomes = {}
@@ -199,6 +200,22 @@ class Distribution:
         decision = "| incoming | Related Concept | ADR 7: Refunds are paid through the Payment API |"
         if decision not in impact.read_text(encoding="utf-8"):
             raise SystemExit("decisions: the decision about Refunds is missing from its impact assessment")
+
+        # A module of an organization's own: the same digest on every platform, a document that names
+        # it and is pinned to it, and a review that its approvals let ask.
+        module = self.modules / "acme-services"
+        checked = json.loads(self.printed("module-check", ["module", "check", module, "--json"]))
+        services = ["--model", self.modules / "services.ttl", "--module", module,
+                    "--module-sha256", "acme-services=" + checked["sha256"], "--template", "ServiceBrief", "--meta", META]
+        brief, _ = self.document("module-brief", "generate", [*services, "--whole-model"], "md")
+        if f"- Module acme-services {checked['moduleVersion']} `{checked['sha256']}`" not in brief.read_text(encoding="utf-8"):
+            raise SystemExit("module: the document does not name the module with the digest of its check")
+        _, reviewed = self.document("module-review", "generate",
+                                    [*services, "--scope-file", self.modules / "scopes.json",
+                                     "--project", "https://example.org/acme/booking-rework",
+                                     "--cycle", "https://example.org/acme/b1", "--format", "html"], "html")
+        if reviewed.get("reviewApprovals") != ["acme-services " + checked["moduleVersion"]]:
+            raise SystemExit("module: the review's receipt does not name the module's approvals")
 
         self.refused("without-consent", "generate", [*draft, "--format", "html"], 1, "failed")
         self.refused("unsupported-format", "generate", [*draft, "--format", "pdf", "--allow-partial"], 4, "unsupported")

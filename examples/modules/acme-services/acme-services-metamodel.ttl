@@ -1,0 +1,16 @@
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix arch: <https://meta.linked.archi/core#> .
+@prefix acmedt: <https://example.org/acme-services/deliverable-templates#> .
+@prefix :     <https://example.org/acme-services/metamodel#> .
+
+<https://example.org/acme-services/metamodel#>
+    a owl:Ontology ;
+    owl:imports <https://meta.linked.archi/core#> .
+
+:AcmeServicesMetamodel
+    a                           arch:Metamodel ;
+    skos:prefLabel              "Acme Services"@en ;
+    arch:modelConcepts          <https://example.org/acme-services/onto#> ;
+    arch:hasQuestionSet         <https://example.org/acme-services/questions#> ;
+    arch:hasDeliverableTemplate acmedt:ServiceBrief .

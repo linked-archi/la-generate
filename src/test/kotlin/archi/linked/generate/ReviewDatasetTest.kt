@@ -259,4 +259,17 @@ class ReviewDatasetTest {
             }
         }
     }
+
+    @Test
+    fun `a review names its approvers, the distribution first, once a module's approval let it ask`() {
+        val core = "https://meta.linked.archi/core-questions#views-showing"
+        val own = "https://example.org/acme-services/questions#services"
+        val policy = ExecutionPolicy(true, listOf(ExecutionPolicy.distribution,
+            Approval("acme-services 1.0.0", setOf(own), setOf("a".repeat(64))), Approval("acme-other 2.0", emptySet(), emptySet())))
+        assertEquals(listOf("distribution", "acme-services 1.0.0"), policy.named(listOf(own, core), emptyList()))
+        assertEquals(listOf("acme-services 1.0.0"), policy.named(emptyList(), listOf("a".repeat(64))))
+        assertEquals(emptyList(), policy.named(listOf(core), emptyList()))
+        assertEquals(emptyList(), ExecutionPolicy(false, listOf(ExecutionPolicy.distribution,
+            Approval("acme-services 1.0.0", setOf(own), emptySet()))).named(listOf(own), emptyList()))
+    }
 }

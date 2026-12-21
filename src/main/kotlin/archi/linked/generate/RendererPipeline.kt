@@ -22,7 +22,9 @@ object RendererPipeline {
 
     /** Static check for the catalogue's keyed layouts. Rendering also checks actual root accesses. */
     fun omittedSections(layout: String, sections: List<TemplateSection>): List<TemplateSection> {
+        // A path such as inventory.questions reads the section under its first name.
         val keys = createHandlebars(null).compileInline(layout).collectReferenceParameters()
+            .map { it.substringBefore('.').substringBefore('[') }.toSet()
         return if ("sections" in keys) emptyList() else sections.filterNot { it.resultKey in keys }
     }
 

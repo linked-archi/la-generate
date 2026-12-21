@@ -12,7 +12,7 @@ import java.util.concurrent.Callable
 import kotlin.system.exitProcess
 
 /** The release this build belongs to. Issued documents name it. */
-internal const val VERSION = "0.3.0"
+internal const val VERSION = "0.4.0"
 
 @Command(
     name = "la-generate",
@@ -211,6 +211,7 @@ internal fun cli(worker: GenerationWorker? = null): CommandLine = CommandLine(Ge
     .addSubcommand("inspect", CatalogueCommand(true))
     .addSubcommand("generate", DocumentCommand(worker))
     .addSubcommand("render", RenderCommand(worker))
+    .addSubcommand("module", CommandLine(ModuleCommand()).addSubcommand("check", ModuleCheckCommand()))
     .also { it.parameterExceptionHandler = OtherCommand(it.parameterExceptionHandler) }
 
 /**
@@ -221,7 +222,7 @@ internal fun cli(worker: GenerationWorker? = null): CommandLine = CommandLine(Ge
  */
 private class OtherCommand(private val parser: CommandLine.IParameterExceptionHandler) : CommandLine.IParameterExceptionHandler {
     private val ofCommands = setOf("--model", "--scope-file", "--project", "--cycle", "--whole-model",
-        "--assets", "--manifest", "--allow-partial", "--json")
+        "--assets", "--manifest", "--allow-partial", "--json", "--module", "--module-sha256")
     private val ofRender = setOf("--result", "--sha256")
     private val saved = setOf("--template", "--section", "--param", "--meta")
     private val render = "is an option of la-generate render. Name the command first: " +
@@ -249,6 +250,8 @@ private class OtherCommand(private val parser: CommandLine.IParameterExceptionHa
                     else -> null
                 }
             }
+        } else if (cli.commandName == "module" || cli.parent?.commandName == "module") {
+            null
         } else if (cli.commandName == "render") {
             // What a result records cannot be chosen again when it is written.
             unknown.firstOrNull { it in ofCommands || it in saved || it in replaced }?.let {
