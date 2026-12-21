@@ -207,7 +207,7 @@ Give the module to `list`, `inspect`, `generate` and `render` with `--module`, a
 | Field of `module.json` | Holds |
 | --- | --- |
 | `id` | The module's name: letters, digits, `.`, `_` and `-`. Not `meta-…`, which names Meta's modules. |
-| `version` | The module's version, such as `1.0.0` |
+| `version` | The module's version, such as `1.0.0`: letters, digits, `.`, `_` and `-` |
 | `requires` | The Meta modules it builds on, by id, such as `meta-archimate` |
 | `assets` | Each Turtle file, as `file`, with the `namespace` it describes. One of them is the manifest, a file ending in `-metamodel.ttl`. |
 | `review` | The module's own questions, as `questions`, and the SHA-256 of inline SELECTs, as `selects`, that a project review may ask |
