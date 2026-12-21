@@ -120,6 +120,8 @@ class ModuleTest {
 
         editManifest { it.remove("version") }
         refused("invalid-module", "\"version\"") { Module.read(folder) }
+        editManifest { it["version"] = "1.0.0+5" }
+        refused("invalid-module", "\"version\"") { Module.read(folder) }
         editManifest { it["version"] = "1.0.0"; it["id"] = "meta-acme" }
         refused("invalid-module", "meta-") { Module.read(folder) }
         editManifest { it["id"] = "acme services" }

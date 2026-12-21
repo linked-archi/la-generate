@@ -60,7 +60,9 @@ internal class Module private constructor(
         const val LIMIT_MIB = 64
         private const val RESERVED = "https://meta.linked.archi/"
         val NAME = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
-        val VERSION = Regex("[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}")
+        // A version takes the same characters as an id. Meta's module.json holds the versions under
+        // previousVersions to these characters, so one rule covers every version in a manifest.
+        val VERSION = NAME
         private val DIGEST = Regex("[0-9a-f]{64}")
         private val byBytes = Comparator<String> { a, b -> Arrays.compareUnsigned(a.toByteArray(), b.toByteArray()) }
 
@@ -117,7 +119,7 @@ internal class Module private constructor(
                 "at most 64 characters.")
             if (id.startsWith("meta-")) invalid("Choose an \"id\" that does not start with meta-: that is how Meta names its modules.")
             val version = text(manifest, "version", VERSION, "Give the module a \"version\": letters, digits, " +
-                "'.', '+', '_' and '-', at most 64 characters.")
+                "'.', '_' and '-', at most 64 characters.")
             val requires = strings(manifest.get("requires"), "requires").onEach {
                 if (!NAME.matches(it)) invalid("Name each module in \"requires\" by its id, as meta-archimate.")
             }.distinct()
