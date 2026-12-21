@@ -12,7 +12,7 @@ import java.util.concurrent.Callable
 import kotlin.system.exitProcess
 
 /** The release this build belongs to. Issued documents name it. */
-internal const val VERSION = "0.3.0"
+internal const val VERSION = "0.4.0"
 
 @Command(
     name = "la-generate",
