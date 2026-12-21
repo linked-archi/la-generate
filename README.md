@@ -62,6 +62,7 @@ distribution ZIP.
 | Call it from a script or a CI job, also on Windows | [Run it in a pipeline](docs/guide/automation.md) |
 | Read a model of another metamodel | [Use another metamodel](docs/guide/other-metamodels.md) |
 | Write a template or a layout | [Deliverables that ask questions](docs/authoring/questions.md), [Section queries and layouts](docs/authoring/layouts.md) |
+| Give documents of your organization's own templates, questions and layouts | [Release your own module](docs/authoring/modules.md) |
 | Call it with explicit files or an endpoint, and move to the model commands | [Explicit files or an endpoint](docs/authoring/explicit-files.md) |
 | Look up an option | [Commands and options](docs/reference/commands.md) |
 | Look up a template, a diagnostic, an exit code or a limit | [Templates and formats](docs/reference/templates.md), [Readiness, diagnostics and exit codes](docs/reference/diagnostics.md), [Limits](docs/reference/limits.md) |
@@ -262,6 +263,8 @@ src/main/kotlin/archi/linked/generate/
   Main.kt              — CLI (Picocli)
   CatalogueCommand.kt  — list, inspect and generate
   RenderCommand.kt     — render: a saved result written as a document
+  ModuleCommand.kt     — module check: an organization's module checked without a model
+  Modules.kt           — an organization's module: module.json, its files, listing and digest
   DocumentEngine.kt    — model-driven execution and document results
   DocumentIds.kt       — shared version 1 request, section and occurrence hashes
   DocumentReader.kt    — typed results, identities and displayed text from saved version 1 JSON

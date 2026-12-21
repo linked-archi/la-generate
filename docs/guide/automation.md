@@ -41,6 +41,7 @@ la-generate generate --model out/returns.trig \
 | `questions`, `unavailable` | How many questions the document asks, and how many were not asked. |
 | `gaps` | What makes the document a draft. Empty for a complete one. |
 | `diagnostics` | Every gap and every declared exclusion, with its section and question. |
+| `reviewApprovals` | In a review that a [module](../authoring/modules.md)'s approval let ask a question: whose approvals did. |
 
 Check the file against its receipt before publishing it.
 

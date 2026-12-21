@@ -56,6 +56,8 @@ internal data class InspectionReport(
     val model: String, val modelDigest: String, val manifests: List<String>, val explicitManifest: Boolean,
     val bindings: Map<String, String>, val scope: Selection, val templates: List<Inspection>,
     val inventory: String, val revisions: Map<String, String>, val assets: Map<String, String>,
+    /** The organization's modules whose definitions were read. A request without one does not name the field. */
+    @get:JsonInclude(JsonInclude.Include.NON_EMPTY) val modules: List<RecordedModule> = emptyList(),
     val version: Int = 1
 )
 
@@ -93,6 +95,9 @@ internal class Inspector(private val assets: MetaAssets, val model: ModelInput) 
     val definitions = assets.resolve(model.manifests)
     private val graph = definitions.graph
 
+    /** What a project review of [template] may ask, and whose approval lets it. */
+    fun policy(scoped: Boolean, template: String) = assets.policy(scoped, template, definitions)
+
     fun inspect(
         selection: Selection, template: String?, params: Map<String, String>,
         format: String?, section: Int?, budget: RunBudget = RunBudget()
@@ -105,7 +110,8 @@ internal class Inspector(private val assets: MetaAssets, val model: ModelInput) 
             val checks = ParameterChecks(graph, approved)
             val results = ids.map { check(it, sources, selection, bindings, format, section, checks) }
             return InspectionReport(model.id.stringValue(), model.digest, model.manifests.map { it.stringValue() },
-                model.explicitManifest, bindings, selection, results, assets.inventory, assets.revisions, assets.used.toMap())
+                model.explicitManifest, bindings, selection, results, assets.inventory, assets.revisions, assets.used.toMap(),
+                assets.modulesRead)
         } finally {
             sources.close()
         }
@@ -199,7 +205,7 @@ internal class Inspector(private val assets: MetaAssets, val model: ModelInput) 
             Evidence(vp.stringValue(), exists, matches)
         }
         val questions = Questions.load(sources, active.flatMap { it.asks })
-        val policy = ExecutionPolicy(review != null)
+        val policy = policy(review != null, id)
         val probes = mutableMapOf<String, Boolean>()
         for (s in active) {
             val step = byOrder.getValue(s.order)
@@ -262,7 +268,10 @@ internal class Inspector(private val assets: MetaAssets, val model: ModelInput) 
                 }
                 for (probe in Questions.metamodelProbes(definition)) {
                     if (!probes.getOrPut(probe.query) { sources.data.ask(probe.query) }) {
-                        report("dataset", "$question requires ${probe.needs}. ${probe.load}", step, position)
+                        // A model command loads definitions by conformance and imports only, never a file named here.
+                        report("dataset", "$question requires ${probe.needs}. Conform the model to the metamodel " +
+                            "that defines it, or import that metamodel (owl:imports) in the manifest of the module that " +
+                            "asks the question.", step, position)
                     }
                 }
             }

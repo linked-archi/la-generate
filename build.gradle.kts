@@ -48,6 +48,7 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     inputs.dir("examples/reviews")
+    inputs.dir("examples/modules")
     // Fork real workloads in the cancellation tests, including their test-only entry point.
     doFirst { systemProperty("worker.test.classpath", classpath.asPath) }
     // -Pgolden.update=true rewrites the golden files instead of comparing with them.
@@ -70,6 +71,7 @@ distributions {
         contents {
             from("LICENSE", "NOTICE", "README.md", "CHANGELOG.md")
             from("examples/reviews") { into("examples/reviews") }
+            from("examples/modules") { into("examples/modules") }
             // The documentation as Markdown, where the README's links expect it. The release
             // notes page only includes CHANGELOG.md, which is at the root of the ZIP.
             from("docs") {
@@ -149,7 +151,7 @@ tasks.register<Exec>("checkDocs") {
     dependsOn(tasks.installDist)
     val installed = layout.buildDirectory.dir("install/la-generate")
     inputs.dir("docs")
-    inputs.files("README.md", "examples/reviews/README.md", "ci/check_docs.py")
+    inputs.files("README.md", "examples/reviews/README.md", "examples/modules/README.md", "ci/check_docs.py")
     inputs.dir(installed)
     commandLine("python3", "ci/check_docs.py", installed.get().asFile)
 }

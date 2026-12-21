@@ -1,5 +1,6 @@
 package archi.linked.generate
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.core.JsonParser
 import com.fasterxml.jackson.core.JsonGenerator
 import com.fasterxml.jackson.databind.DeserializationFeature
@@ -11,7 +12,10 @@ import java.io.Writer
 /** Stable output for integrations. The inspection is the exact selection and input lock used here. */
 internal data class DocumentRun(
     val state: String, val format: String, val section: Int?, val inspection: InspectionReport,
-    val context: RenderContext, val version: Int = 1
+    val context: RenderContext, val version: Int = 1,
+    /** Whose approvals let a review ask its questions, where a module's did. In the receipt and the
+     * issue block, not in the result: rendering it works them out again from the same modules. */
+    @get:JsonIgnore val approvals: List<String> = emptyList()
 ) {
     val policy = if (inspection.scope.wholeModel) "whole-model" else "review-v1"
     val unavailable = context.answers.values.flatMap { it.questions }.count { it.status == AnswerStatus.NOT_ASKED }
@@ -26,7 +30,7 @@ internal data class DocumentRun(
             revisions = revisions, assets = assets, template = template.iri,
             plan = template.sections.map { it.sectionId to it.occurrences },
             date = context.meta.getValue("date") as String, author = context.meta["author"] as String?,
-            documentVersion = context.meta.getValue("version") as String
+            documentVersion = context.meta.getValue("version") as String, modules = modules
         )
     }
 
@@ -36,7 +40,7 @@ internal data class DocumentRun(
     fun facts() = with(inspection) {
         val template = templates.single()
         IssueFacts(state, section, model, modelDigest, template.iri, scope.selected, template.gaps, runId, inventory,
-            generator, excluded = template.exclusions.size)
+            generator, excluded = template.exclusions.size, modules = modules, approvals = approvals)
     }
 }
 
@@ -48,12 +52,16 @@ internal const val GENERATOR = "la-generate $VERSION"
  * that asked the questions writes it or a later one writes it from the saved result: the
  * selection, the locks a rerun needs and who produced it. [renderer] is the build that wrote the
  * document, where it is not the one that asked. [excluded] counts the questions that no review
- * asks: they are among those not asked, and they do not make the issue a draft.
+ * asks: they are among those not asked, and they do not make the issue a draft. [modules] are the
+ * organization's modules the request read, each with the digest a reader can compare with the one
+ * its organization published. [approvals] names whose approvals let a review ask its questions,
+ * where a module's did.
  */
 internal data class IssueFacts(
     val state: String, val section: Int?, val model: String, val modelDigest: String, val template: String,
     val review: Review?, val gaps: List<Gap>, val runId: String, val inventory: String,
-    val generator: String?, val renderer: String? = null, val excluded: Int = 0
+    val generator: String?, val renderer: String? = null, val excluded: Int = 0,
+    val modules: List<RecordedModule> = emptyList(), val approvals: List<String> = emptyList()
 ) {
     /** [linked] says that the body gives each section an anchor of its result key, as the
      * bundled HTML layout does. */
@@ -65,6 +73,8 @@ internal data class IssueFacts(
             "unavailable" to all.count { it.status == AnswerStatus.NOT_ASKED }, "excluded" to excluded,
             "gaps" to gaps, "date" to context.meta["date"], "runId" to runId, "inventory" to inventory,
             "generator" to generator, "renderer" to renderer, "linked" to linked,
+            "modules" to modules.map { mapOf("id" to it.id, "version" to it.version, "sha256" to it.sha256) },
+            "approvals" to approvals.joinToString(", ").ifEmpty { null },
             // Coverage counts questions. A document that asks none has no such table.
             "contents" to if (all.isEmpty()) emptyList() else context.sections.map { section ->
                 val answers = context.answers[section.resultKey]?.questions.orEmpty()
@@ -133,7 +143,7 @@ internal class DocumentEngine(private val inspector: Inspector) {
         val assembly = checkedStep("query-failed", Diagnostic.QUERY_FAILED) {
             val definitions = inspector.definitions
             val dataset = inspector.model.dataset(selection, definitions.graph)
-            val policy = ExecutionPolicy(!selection.wholeModel)
+            val policy = inspector.policy(!selection.wholeModel, checked.iri)
             Sources.local(dataset, definitions, policy, budget).use { sources ->
                 val template = requireNotNull(checked.template)
                 ContextAssembler.assemble(template, sources, metadata, report.bindings, section)
@@ -146,8 +156,12 @@ internal class DocumentEngine(private val inspector: Inspector) {
             throw GenerationFailure(listOf(Diagnostic(Gap("incomplete", "incomplete-answer", message))), message)
         }
         val status = if (partial) "Partial draft" else "Complete"
+        val approvals = inspector.policy(!selection.wholeModel, checked.iri).named(
+            context.answers.values.flatMap { it.questions }.filter { it.status != AnswerStatus.NOT_ASKED }.map { it.question.iri },
+            checked.sections.mapNotNull { it.queryDigest })
         return DocumentRun(if (partial) "partial" else "complete", format, section, report,
-            context.copy(meta = context.meta + mapOf("status" to status, "review" to !selection.wholeModel)))
+            context.copy(meta = context.meta + mapOf("status" to status, "review" to !selection.wholeModel)),
+            approvals = approvals)
     }
 
     /** Attach the inspected slots to the results, including questions that could not be asked.

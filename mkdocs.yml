@@ -95,6 +95,7 @@ nav:
   - Templates and layouts:
       - Deliverables that ask questions: authoring/questions.md
       - Section queries and layouts: authoring/layouts.md
+      - Release your own module: authoring/modules.md
       - Explicit files or an endpoint: authoring/explicit-files.md
   - Reference:
       - Commands and options: reference/commands.md

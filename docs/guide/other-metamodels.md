@@ -10,9 +10,10 @@ follows with `arch:modelConformsToMetamodel`:
 | ArchiMate 3.2 | `https://meta.linked.archi/archimate3/metamodel#ArchiMate3.2` |
 | [Architecture Decisions](#the-architecture-decisions-extension), an extension | `https://meta.linked.archi/arch-decision/metamodel#ArchitectureDecisions` |
 
-A model of another metamodel, or one that uses templates and layouts of your own, is read with a
-**stage**: a directory of definitions that was assembled and verified beforehand, given with
-`--assets`.
+Templates, questions and layouts of your own are given as a **module**, a folder named with
+`--module`: see [Release your own module](../authoring/modules.md). A model of another published
+metamodel is read with a **stage**: a directory of definitions that was assembled and verified
+beforehand, given with `--assets`.
 
 ```sh
 la-generate list --assets stage --model model.ttl
@@ -64,8 +65,9 @@ la-generate generate --assets ../stage \
 
 ## What is different with a stage
 
-- A project review asks only questions of Core and ArchiMate that are approved for a review. A
-  template of another metamodel runs on the whole model.
+- A project review asks only questions of Core and ArchiMate that are approved for a review, and
+  those a module given approves of its own. A template of another metamodel runs on the whole
+  model.
 - A [saved result](saved-results.md) names the definitions it was made from. Give `render` the same
   stage.
 - Each file of the stage may be 64 MiB at most. See the [limits](../reference/limits.md).

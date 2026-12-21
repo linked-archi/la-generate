@@ -9,30 +9,60 @@ import org.eclipse.rdf4j.rio.RDFFormat
 import java.io.File
 import java.util.Properties
 
-/** A model can select manifests, but only the distribution lock can supply executable definitions. */
+/**
+ * A model can select manifests, but only the distribution lock and the modules named on the command
+ * line can supply executable definitions. A module's files are registered as `modules/<id>/<path>`
+ * with the digests they had when the module was read.
+ */
 internal class MetaAssets private constructor(
     private val files: Map<String, String>,
     private val read: (String) -> ByteArray,
     val revisions: Map<String, String>,
     val inventory: String,
-    private val extensions: String?
+    private val extensions: String?,
+    val modules: List<Module> = emptyList()
 ) {
     /** The files that the request depends on. Their digests are part of its identity. */
     val used = sortedMapOf<String, String>()
     private val selected = mutableSetOf<String>()
 
+    /** The modules whose definitions the model selected, in the order of their ids. A module given and
+     * not selected is not among them: only its manifest was read. */
+    val modulesRead: List<RecordedModule> get() = selectedModules.map { it.recorded }
+
+    private val selectedModules get() = modules.filter { MODULES + it.id in selected }.sortedBy { it.id }
+
+    /**
+     * What a project review of [template] may ask: the questions the distribution approves, and each
+     * selected module's approvals of its own questions. A module's approved inline SELECTs count only
+     * in a template of that module, since the digest of a query's text names no template.
+     */
+    fun policy(scoped: Boolean, template: String, definitions: Definitions): ExecutionPolicy {
+        val owner = definitions.paths[template]?.let { module(it)?.first }
+        return ExecutionPolicy(scoped, listOf(ExecutionPolicy.distribution) + selectedModules.map { module ->
+            Approval("${module.id} ${module.version}", module.reviewQuestions.toSet(),
+                if (module == owner) module.reviewSelects.toSet() else emptySet())
+        })
+    }
+
     /** The digest this set registers for a file, read or not. */
     fun registered(path: String): String? = files[path]
 
-    /**
-     * For a file of a packaged extension that the model has not selected, the directory of that extension.
-     * Only its manifest is read then, to learn which metamodels it defines. Its files become inputs of a
-     * request when a model conforms to it, so the request of another model keeps its identity when the
-     * distribution holds one more extension. A stage names no directory of extensions: it is read whole.
-     */
-    private fun unselected(path: String): String? = path.substringBeforeLast('/').takeIf {
-        extensions != null && path.startsWith(extensions) && it !in selected
+    /** The packaged extension or the module a file belongs to: what a model selects as a whole. */
+    private fun group(path: String): String? = when {
+        path.startsWith(MODULES) -> MODULES + path.removePrefix(MODULES).substringBefore('/')
+        extensions != null && path.startsWith(extensions) -> path.substringBeforeLast('/')
+        else -> null
     }
+
+    /**
+     * For a file of a packaged extension or of a module that the model has not selected, that extension
+     * or module. Only its manifest is read then, to learn which metamodels it defines. Its files become
+     * inputs of a request when a model conforms to it, so the request of another model keeps its identity
+     * when the distribution holds one more extension, or a module is given that it does not use. A stage
+     * names no directory of extensions: it is read whole.
+     */
+    private fun unselected(path: String): String? = group(path)?.takeIf { it !in selected }
 
     private fun verified(path: String): ByteArray {
         val hash = requireNotNull(files[path]) { "Unregistered dependency $path" }
@@ -43,8 +73,13 @@ internal class MetaAssets private constructor(
 
     private fun bytes(path: String): ByteArray = verified(path).also { used[path] = files.getValue(path) }
 
-    private fun parse(path: String, bytes: ByteArray) =
-        bytes.inputStream().parseLocal("https://meta.linked.archi/$path", RDFFormat.TURTLE)
+    private fun module(path: String): Pair<Module, String>? = if (!path.startsWith(MODULES)) null else {
+        val id = path.removePrefix(MODULES).substringBefore('/')
+        modules.single { it.id == id } to path.removePrefix("$MODULES$id/")
+    }
+
+    private fun parse(path: String, bytes: ByteArray) = bytes.inputStream().parseLocal(
+        module(path)?.let { (module, file) -> module.base(file) } ?: "https://meta.linked.archi/$path", RDFFormat.TURTLE)
 
     private fun paths(suffix: String) = files.keys.asSequence().filter {
         it.endsWith(suffix) && it.split('/').none { part -> part.startsWith(".") }
@@ -86,11 +121,12 @@ internal class MetaAssets private constructor(
             pending.remove(id)
             if (!resolved.add(id)) continue
             val doc = requireNotNull(available[id]) {
-                "Unknown metamodel $id. Check conformance and supply a compatible --assets stage."
+                "Unknown metamodel $id. Check conformance and supply a compatible --assets stage, " +
+                    "or give the module that defines it with --module."
             }
             waiting[id]?.let { path ->
                 used[path] = files.getValue(path)
-                selected.add(path.substringBeforeLast('/'))
+                selected.add(requireNotNull(group(path)))
             }
             graph.addAll(doc)
             facts.addAll(doc)
@@ -141,12 +177,52 @@ internal class MetaAssets private constructor(
     }
 
     companion object {
+        private const val MODULES = "modules/"
+
         private fun resource(path: String): ByteArray =
             requireNotNull(MetaAssets::class.java.getResourceAsStream("/catalogue/$path")) {
                 "Missing installed resource $path"
             }.use { it.readBytes() }
 
-        fun open(stage: File?): MetaAssets {
+        fun open(stage: File?, modules: List<Module> = emptyList()): MetaAssets {
+            val assets = distribution(stage)
+            if (modules.isEmpty()) return assets
+            require(assets.files.keys.none { it.startsWith(MODULES) }) { "The verified assets hold a folder named $MODULES" }
+            checkTogether(modules, assets.revisions.keys)
+            val files = assets.files + modules.flatMap { module ->
+                module.files.filterKeys { it != Module.MANIFEST }.map { (path, digest) -> "$MODULES${module.id}/$path" to digest }
+            }
+            fun read(path: String): ByteArray = if (!path.startsWith(MODULES)) assets.read(path) else {
+                val id = path.removePrefix(MODULES).substringBefore('/')
+                modules.single { it.id == id }.read(path.removePrefix("$MODULES$id/"))
+            }
+            return MetaAssets(files, ::read, assets.revisions, assets.inventory, assets.extensions, modules)
+        }
+
+        private fun refuse(message: String): Nothing = throw GenerationFailure.single("invalid-module", message)
+
+        /**
+         * Modules given together: one of each id, no namespace of one inside another's, and what each
+         * requires there, among Meta's modules of this build or the modules given. A module describes
+         * its own namespaces only, and none of Meta's, so no IRI is then defined twice.
+         */
+        private fun checkTogether(modules: List<Module>, meta: Set<String>) {
+            for ((index, module) in modules.withIndex()) {
+                for (other in modules.drop(index + 1)) {
+                    if (other.id == module.id) refuse("Two modules are named ${module.id}. Give each module once.")
+                    for (a in module.namespaces) for (b in other.namespaces) {
+                        if (a.startsWith(b) || b.startsWith(a)) refuse("Modules ${module.id} and ${other.id} both " +
+                            "describe ${minOf(a, b)}. Give each namespace to one module.")
+                    }
+                }
+                for (required in module.requires) {
+                    if (required !in meta && modules.none { it.id == required }) refuse("Module ${module.id} requires " +
+                        "$required, which is neither one of Meta's modules in this build nor a module given with --module.")
+                }
+            }
+        }
+
+        private fun distribution(stage: File?): MetaAssets {
             val pins = Properties().apply { load(resource("meta.properties").inputStream()) }
             fun entries(prefix: String) = pins.stringPropertyNames().filter { it.startsWith(prefix) }
                 .associate { it.removePrefix(prefix) to pins.getProperty(it) }.toSortedMap()

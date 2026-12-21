@@ -1,0 +1,19 @@
+# Service Brief
+
+## 1. Services
+
+{{#each inventory.questions}}
+{{#if reason}}
+*Not asked:* {{{md-field reason}}}
+{{else}}
+{{{md-row displayColumns}}}
+{{{md-rule displayColumns}}}
+{{#each displayRows}}
+{{{md-row this}}}
+{{/each}}
+{{/if}}
+{{/each}}
+
+## 2. Service count
+
+{{#each count}}{{this.services}}{{/each}}

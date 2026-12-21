@@ -1,0 +1,15 @@
+@prefix arch: <https://meta.linked.archi/core#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix am4:  <https://meta.linked.archi/archimate4/onto#> .
+@prefix acme: <https://example.org/acme-services/onto#> .
+@prefix ex:   <https://example.org/acme/> .
+
+ex:model a arch:Model ; skos:prefLabel "Acme services"@en ;
+    arch:modelConformsToMetamodel <https://meta.linked.archi/archimate4/metamodel#ArchiMate4>,
+        <https://example.org/acme-services/metamodel#AcmeServicesMetamodel> .
+
+ex:booking-rework a am4:WorkPackage ; skos:prefLabel "Booking rework"@en ; arch:inModel ex:model .
+ex:booking-changes a arch:Catalog, arch:View ; skos:prefLabel "Booking changes"@en ; arch:inModel ex:model .
+
+ex:booking a acme:Service ; skos:prefLabel "Booking"@en ; arch:inModel ex:model ; arch:inView ex:booking-changes .
+ex:payments a acme:Service ; skos:prefLabel "Payments"@en ; arch:inModel ex:model .
