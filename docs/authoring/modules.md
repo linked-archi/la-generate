@@ -208,10 +208,10 @@ ArchiMate 4.0:
 }
 ```
 
-`module check` then lists the six documents and `module.json`. A run that is given the folder with
-`--module` accepts the model and lists the distribution's templates for it, here those of the core
-and of ArchiMate 4.0. The README and the project file that the studio writes into the folder are
-not the module's files.
+`module check` then lists the six documents and `module.json`. With the folder given as
+`--module`, la-generate accepts the model, and `list` shows the distribution's templates for it,
+here those of the core and of ArchiMate 4.0. The README and the project file that the studio
+writes into the folder are not the module's files.
 
 `la-studio generate` writes its documents again, so a line added to one of them by hand is lost.
 It leaves `module.json` as it is. Keep templates and questions of your own in a second module,
