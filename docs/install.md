@@ -27,8 +27,8 @@ that are there and pass over one you did not download.
 Unpack the ZIP where you keep tools and put its `bin` directory on `PATH`.
 
 ```sh
-unzip la-generate-0.4.0.zip -d "$HOME/tools"
-export PATH="$HOME/tools/la-generate-0.4.0/bin:$PATH"
+unzip la-generate-0.4.1.zip -d "$HOME/tools"
+export PATH="$HOME/tools/la-generate-0.4.1/bin:$PATH"
 ```
 
 Then check that it starts. It prints its version.
@@ -71,13 +71,13 @@ the same commands and options, and `SHA256SUMS` lists it too. From the source,
 `./gradlew shadowJar` writes it into `build/libs/`.
 
 ```sh
-java -jar la-generate-0.4.0-all.jar --version
+java -jar la-generate-0.4.1-all.jar --version
 ```
 
 ## On Windows
 
 The launcher is `bin\la-generate.bat`. It takes the same commands and options. In PowerShell,
-`Get-FileHash la-generate-0.4.0.zip` prints the SHA-256 of the download, to compare with the one
+`Get-FileHash la-generate-0.4.1.zip` prints the SHA-256 of the download, to compare with the one
 in `SHA256SUMS`.
 
 The examples in these pages are written for a POSIX shell. `cmd.exe` and PowerShell read quotes
