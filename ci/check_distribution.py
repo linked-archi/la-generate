@@ -3,8 +3,8 @@
 The same request gives the same bytes on every platform. Run it where the distribution is built
 with --write, and on each other platform with --expect and the file that was written:
 
-    python ci/check_distribution.py build/distributions/la-generate-0.4.0.zip --write outcomes.json
-    python ci/check_distribution.py la-generate-0.4.0.zip --expect outcomes.json
+    python ci/check_distribution.py build/distributions/la-generate-0.4.1.zip --write outcomes.json
+    python ci/check_distribution.py la-generate-0.4.1.zip --expect outcomes.json
 
 The ZIP is unpacked under a long path with a space in it. A directory that is already unpacked
 is used where it is. With --keep, what each request printed and wrote is copied into a directory,

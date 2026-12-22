@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 — unreleased
+
+### Added
+
+- "Release your own module" says how a metamodel made in Metamodel Studio
+  becomes a module: the `module.json` to write beside the documents that the
+  studio generates.
+
 ## 0.4.0 — 2026-12-22
 
 ### Added

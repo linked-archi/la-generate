@@ -179,6 +179,47 @@ records would import the Architecture Decisions metamodel:
         <https://meta.linked.archi/arch-decision/metamodel#> .
 ```
 
+## Start from a metamodel made in Metamodel Studio
+
+[Metamodel Studio](https://linked-archi.github.io/metamodel-studio/) generates a metamodel as a
+folder of Turtle documents, and [la-gram](https://app.linked.archi/la-gram/) loads that folder to
+model with it. la-generate needs the same documents for a model that conforms to the metamodel.
+Without them it refuses the model, with "Unknown metamodel" and the metamodel's IRI.
+
+The folder becomes a module when it holds a `module.json`, which the studio does not write. List
+each Turtle document under `assets`, with the namespace it declares as
+`vann:preferredNamespaceUri`, and name under `requires` the Linked.Archi modules the metamodel
+builds on. This is the `module.json` for the studio's Cloud Platform starting point, which extends
+ArchiMate 4.0:
+
+```json
+{
+  "id": "cloudplatform",
+  "version": "0.1.0",
+  "requires": ["meta-core", "meta-archimate"],
+  "assets": [
+    {"file": "cloudplatform-metamodel.ttl", "namespace": "https://meta.example.org/cloudplatform/metamodel#"},
+    {"file": "cloudplatform-onto.ttl", "namespace": "https://meta.example.org/cloudplatform/onto#"},
+    {"file": "cloudplatform-shapes.ttl", "namespace": "https://meta.example.org/cloudplatform/shapes#"},
+    {"file": "cloudplatform-tax.ttl", "namespace": "https://meta.example.org/cloudplatform/tax#"},
+    {"file": "cloudplatform-viewpoints.ttl", "namespace": "https://meta.example.org/cloudplatform/viewpoints#"},
+    {"file": "cloudplatform-notation.ttl", "namespace": "https://meta.example.org/cloudplatform/notation#"}
+  ]
+}
+```
+
+`module check` then lists the six documents and `module.json`. With the folder given as
+`--module`, la-generate accepts the model, and `list` shows the distribution's templates for it,
+here those of the core and of ArchiMate 4.0. The README and the project file that the studio
+writes into the folder are not the module's files.
+
+`la-studio generate` writes its documents again, so a line added to one of them by hand is lost.
+It leaves `module.json` as it is. Keep templates and questions of your own in a second module,
+whose manifest the model also names, and give both folders with `--module`.
+
+la-gram's [upload of a folder](https://app.linked.archi/la-gram/docs/guide/metamodels/#upload)
+loads the metamodel and leaves `module.json` out, so one folder serves both tools.
+
 ## What a module may not do
 
 - Describe an IRI outside the namespaces `module.json` declares, or any IRI of

@@ -150,12 +150,12 @@ jobs:
           java-version: '25'
       - name: Get la-generate and check it
         run: |
-          release=https://github.com/linked-archi/la-generate/releases/download/v0.4.0
+          release=https://github.com/linked-archi/la-generate/releases/download/v0.4.1
           cd "$RUNNER_TEMP"
-          curl -fsSL -O "$release/la-generate-0.4.0.zip" -O "$release/SHA256SUMS"
+          curl -fsSL -O "$release/la-generate-0.4.1.zip" -O "$release/SHA256SUMS"
           sha256sum --check --ignore-missing SHA256SUMS
-          unzip -q la-generate-0.4.0.zip
-          echo "$RUNNER_TEMP/la-generate-0.4.0/bin" >> "$GITHUB_PATH"
+          unzip -q la-generate-0.4.1.zip
+          echo "$RUNNER_TEMP/la-generate-0.4.1/bin" >> "$GITHUB_PATH"
       - name: Generate the document
         run: |
           la-generate generate --model architecture/model.trig \
