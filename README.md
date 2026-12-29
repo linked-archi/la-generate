@@ -146,8 +146,10 @@ The Documentation workflow builds the site for every change. It publishes the pa
 release, so that the files they name are on the releases page: when the verification of a release
 tag passes, which is when the release has its files, and when the workflow is run by hand on
 `main`. Both build the tree of the latest release's tag, so a change to the pages reaches the site
-with the next release. Publishing needs GitHub Pages enabled for the repository, with GitHub
-Actions as its source. The site loads nothing from another host: no web fonts, no `repo_url`.
+with the next release. MkDocs and its theme are installed in the versions `requirements-docs.txt`
+has on `main`. To publish a security fix in one of them, change its version on `main` and run the
+workflow by hand. Publishing needs GitHub Pages enabled for the repository, with GitHub Actions as
+its source. The site loads nothing from another host: no web fonts, no `repo_url`.
 
 ### Check the full catalogue
 
