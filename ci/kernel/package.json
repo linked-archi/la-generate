@@ -10,6 +10,6 @@
   "devDependencies": {
     "@linked.archi/kernel": "0.1.12",
     "oxigraph": "0.5.13",
-    "tsx": "4.21.0"
+    "tsx": "4.23.16"
   }
 }
